@@ -1,4 +1,4 @@
-import { COLS, holeId, railHoleId, type NodeId } from '../engine/types.ts';
+import { COLS, RAIL_HOLES, holeId, railHoleId, type NodeId } from '../engine/types.ts';
 import {
   ALL_RAIL_ROWS,
   BOARD_OFFSET_Y,
@@ -30,6 +30,8 @@ export function Breadboard({
   onHoleHover,
 }: BreadboardProps) {
   const cols = Array.from({ length: COLS }, (_, i) => i + 1);
+  const railCols = Array.from({ length: RAIL_HOLES }, (_, i) => i + 1);
+  const labelCols = cols.filter((c) => c === 1 || c % 5 === 0 || c === COLS);
 
   const renderHole = (id: NodeId, cx: number, cy: number, title: string) => {
     const isStart = wireStart === id;
@@ -77,10 +79,10 @@ export function Breadboard({
     <g>
       {/* Breadboard plastic body */}
       <rect
-        x={256}
-        y={20 + BOARD_OFFSET_Y}
-        width={728}
-        height={400}
+        x={410}
+        y={33 + BOARD_OFFSET_Y}
+        width={1109}
+        height={410}
         rx={10}
         fill="#f1f5f9"
         stroke="#cbd5e1"
@@ -101,15 +103,15 @@ export function Breadboard({
               strokeWidth={2}
             />
             <text
-              x={278}
-              y={y + 4}
+              x={418}
+              y={y + 6}
               fill={r.isPos ? '#dc2626' : '#2563eb'}
-              fontSize={12}
-              fontWeight={700}
+              fontSize={18}
+              fontWeight={720}
             >
               {r.label}
             </text>
-            {cols.map((col) =>
+            {railCols.map((col) =>
               renderHole(
                 railHoleId(r.id, col),
                 colToX(col),
@@ -123,9 +125,9 @@ export function Breadboard({
 
       {/* Center DIP trough/gap */}
       <rect
-        x={286}
+        x={425}
         y={222 + BOARD_OFFSET_Y}
-        width={682}
+        width={1078}
         height={20}
         rx={3}
         fill="#cbd5e1"
@@ -137,27 +139,26 @@ export function Breadboard({
       {BREADBOARD_ROWS.map((row) => (
         <text
           key={row}
-          x={280}
+          x={425}
           y={ROW_Y[row] + 4}
           fill="#475569"
-          fontSize={11}
-          fontWeight={700}
+          fontSize={13}
+          fontWeight={720}
           textAnchor="middle"
         >
           {row}
         </text>
       ))}
 
-      {/* Column numbers (1, 5, 10, ..., 30) */}
-      {cols.map((col) => {
-        if (col !== 1 && col % 5 !== 0) return null;
+      {/* Column numbers (1, 5, 10, ..., 60, 63) */}
+      {labelCols.map((col) => {
         const x = colToX(col);
         return (
           <g key={`lbl-${col}`}>
-            <text x={x} y={106 + BOARD_OFFSET_Y} fill="#64748b" fontSize={10} fontWeight={600} textAnchor="middle">
+            <text x={x} y={106 + BOARD_OFFSET_Y} fill="#64748b" fontSize={13} fontWeight={600} textAnchor="middle">
               {col}
             </text>
-            <text x={x} y={362 + BOARD_OFFSET_Y} fill="#64748b" fontSize={10} fontWeight={600} textAnchor="middle">
+            <text x={x} y={362 + BOARD_OFFSET_Y} fill="#64748b" fontSize={13} fontWeight={600} textAnchor="middle">
               {col}
             </text>
           </g>

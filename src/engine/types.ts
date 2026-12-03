@@ -24,7 +24,8 @@ export interface ICDefinition {
   ) => Record<number, BitLevel>;
 }
 
-export const COLS = 30;
+export const COLS = 63;
+export const RAIL_HOLES = 63;
 export const TOP_ROWS = ['a', 'b', 'c', 'd', 'e'] as const;
 export const BOT_ROWS = ['f', 'g', 'h', 'i', 'j'] as const;
 export const ALL_ROWS = [...TOP_ROWS, ...BOT_ROWS] as const;
@@ -53,7 +54,7 @@ export interface PlacedIC {
 
 export interface TrainerInputs {
   powerOn: boolean;
-  switches: [boolean, boolean, boolean, boolean];
+  switches: boolean[];
   pulses?: [boolean, boolean];
   clockHigh?: boolean;
 }
@@ -69,7 +70,7 @@ export interface SimWarning {
 export interface SimulationResult {
   netLevels: Record<number, LogicLevel>;
   nodeToNet: Record<NodeId, number>;
-  ledStates: [boolean, boolean, boolean, boolean];
+  ledStates: boolean[];
   icPowered: Record<string, boolean>;
   icStates: Record<string, ICState>;
   floatingPins: Record<string, number[]>;

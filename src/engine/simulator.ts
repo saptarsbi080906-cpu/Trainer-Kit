@@ -43,7 +43,7 @@ export function simulate(
     return {
       netLevels,
       nodeToNet,
-      ledStates: [false, false, false, false],
+      ledStates: [false, false, false, false, false, false],
       icPowered,
       icStates: {},
       floatingPins,
@@ -73,7 +73,7 @@ export function simulate(
   if (!railShorted) {
     fixedSources.set(vccNet, 'HIGH');
     fixedSources.set(gndNet, 'LOW');
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       fixedSources.set(find(`term:sw:${i}`), inputs.switches[i] ? 'HIGH' : 'LOW');
     }
     const pulses = inputs.pulses ?? [false, false];
@@ -298,11 +298,13 @@ export function simulate(
     }
   }
 
-  const ledStates: [boolean, boolean, boolean, boolean] = [
+  const ledStates: boolean[] = [
     netLevels[find('term:led:0')] === 'HIGH',
     netLevels[find('term:led:1')] === 'HIGH',
     netLevels[find('term:led:2')] === 'HIGH',
     netLevels[find('term:led:3')] === 'HIGH',
+    netLevels[find('term:led:4')] === 'HIGH',
+    netLevels[find('term:led:5')] === 'HIGH',
   ];
 
   return {

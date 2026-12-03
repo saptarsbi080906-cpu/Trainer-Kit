@@ -7,12 +7,12 @@ import {
   type RailId,
 } from '../engine/types.ts';
 
-export const SVG_WIDTH = 1000;
-export const SVG_HEIGHT = 560;
+export const SVG_WIDTH = 1530;
+export const SVG_HEIGHT = 660;
 
-export const COL_START_X = 310;
-export const COL_STEP = 22;
-export const BOARD_OFFSET_Y = 60;
+export const COL_START_X = 440;
+export const COL_STEP = 17;
+export const BOARD_OFFSET_Y = 80;
 
 export const RAIL_Y: Record<RailId, number> = {
   top_pos: 52 + BOARD_OFFSET_Y,
@@ -35,21 +35,25 @@ export const ROW_Y: Record<BoardRow, number> = {
 };
 
 export const TERMINAL_POS: Record<string, { x: number; y: number }> = {
-  'term:vcc': { x: 202, y: 40 },
-  'term:gnd': { x: 202, y: 68 },
-  'term:sw:0': { x: 202, y: 114 },
-  'term:sw:1': { x: 202, y: 138 },
-  'term:sw:2': { x: 202, y: 162 },
-  'term:sw:3': { x: 202, y: 186 },
-  'term:pulse:0:q': { x: 202, y: 234 },
-  'term:pulse:0:qb': { x: 202, y: 254 },
-  'term:pulse:1:q': { x: 202, y: 278 },
-  'term:pulse:1:qb': { x: 202, y: 298 },
-  'term:clk': { x: 202, y: 342 },
-  'term:led:0': { x: 202, y: 456 },
-  'term:led:1': { x: 202, y: 480 },
-  'term:led:2': { x: 202, y: 504 },
-  'term:led:3': { x: 202, y: 528 },
+  'term:vcc': { x: 300, y: 40 },
+  'term:gnd': { x: 300, y: 68 },
+  'term:sw:0': { x: 300, y: 114 },
+  'term:sw:1': { x: 300, y: 134 },
+  'term:sw:2': { x: 300, y: 154 },
+  'term:sw:3': { x: 300, y: 174 },
+  'term:sw:4': { x: 300, y: 194 },
+  'term:sw:5': { x: 300, y: 214 },
+  'term:pulse:0:q': { x: 300, y: 264 },
+  'term:pulse:0:qb': { x: 300, y: 284 },
+  'term:pulse:1:q': { x: 300, y: 308 },
+  'term:pulse:1:qb': { x: 300, y: 328 },
+  'term:clk': { x: 300, y: 374 },
+  'term:led:0': { x: 300, y: 486 },
+  'term:led:1': { x: 300, y: 506 },
+  'term:led:2': { x: 300, y: 526 },
+  'term:led:3': { x: 300, y: 546 },
+  'term:led:4': { x: 300, y: 566 },
+  'term:led:5': { x: 300, y: 586 },
 };
 
 export function colToX(col: number): number {
@@ -58,7 +62,7 @@ export function colToX(col: number): number {
 
 export function snapStartColFromX(svgX: number): number {
   const raw = Math.round((svgX - COL_START_X) / COL_STEP) + 1 - 3;
-  return Math.max(1, Math.min(COLS - 6, raw));
+  return Math.max(1, Math.min(COLS - 7, raw));
 }
 
 export function getNodePos(nodeId: NodeId): { x: number; y: number } | null {

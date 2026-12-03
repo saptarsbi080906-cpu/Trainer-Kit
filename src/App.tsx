@@ -62,7 +62,9 @@ export function App() {
   ]);
 
   const [powerOn, setPowerOn] = useState(true);
-  const [switches, setSwitches] = useState<[boolean, boolean, boolean, boolean]>([
+  const [switches, setSwitches] = useState<[boolean, boolean, boolean, boolean,boolean,boolean]>([
+    false,
+    false,
     false,
     false,
     false,
@@ -190,11 +192,13 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable)) return;
       handleKeyDown(e);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [selectedWire]);
 
   const getNodeLevel = (node: NodeId): LogicLevel => {
     if (!powerOn) return 'LOW';
@@ -401,6 +405,8 @@ export function App() {
     const nextWires = ctxRef.current.wires.filter((w) => w.id !== wireId);
     ctxRef.current.wires = nextWires;
     setWires(nextWires);
+    setSelectedWire((s) => (s === wireId ? null : s));
+    setHoveredWire((h) => (h === wireId ? null : h));
     commitSimulation();
   };
 

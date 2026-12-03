@@ -105,7 +105,7 @@ describe('simulator acceptance scenarios', () => {
       for (const b of [false, true]) {
         const res = simulate([ic], wires, {
           powerOn: true,
-          switches: [a, b, false, false],
+          switches: [a, b, false, false, false, false],
         });
         expect(res.ledStates[0]).toBe(a && b);
       }
@@ -122,7 +122,7 @@ describe('simulator acceptance scenarios', () => {
 
     const res = simulate([ic], wires, {
       powerOn: true,
-      switches: [false, false, false, false],
+      switches: [false, false, false, false, false, false],
     });
 
     expect(res.floatingPins['ic1']).toContain(1);
@@ -135,7 +135,7 @@ describe('simulator acceptance scenarios', () => {
     const ic: PlacedIC = { id: 'ic1', type: '7404', startCol: 5 };
     const res = simulate([ic], [], {
       powerOn: true,
-      switches: [false, false, false, false],
+      switches: [false, false, false, false, false, false],
     });
     expect(res.icPowered['ic1']).toBe(false);
     expect(res.warnings.some((w) => w.type === 'NO_POWER')).toBe(true);
@@ -151,7 +151,7 @@ describe('simulator acceptance scenarios', () => {
 
     const res = simulate([ic], wires, {
       powerOn: true,
-      switches: [false, false, false, false],
+      switches: [false, false, false, false, false, false],
     });
 
     expect(res.contentionNets.length).toBeGreaterThan(0);
