@@ -1,0 +1,196 @@
+import type { PinType } from '../engine/types.ts';
+import { IC_DEFINITIONS } from './icDefinitions.ts';
+
+export interface IcPinout {
+  pin: number;
+  name: string;
+  role: PinType;
+}
+
+export interface IcFunctionTable {
+  headers: string[];
+  rows: string[][];
+}
+
+export interface IcDiagram {
+  kind: 'quad-gate' | 'dff' | 'decade-counter';
+  gate?: 'NAND' | 'NOR' | 'NOT' | 'AND' | 'OR' | 'XOR';
+}
+
+export interface IcInfo {
+  title: string;
+  description: string;
+  package: string;
+  vcc: number;
+  gnd: number;
+  pinout: IcPinout[];
+  functionTable: IcFunctionTable;
+  notes: string[];
+  diagram: IcDiagram;
+}
+
+function fromDef(id: string, extra: Omit<IcInfo, 'vcc' | 'gnd' | 'pinout'>): IcInfo {
+  const def = IC_DEFINITIONS[id];
+  if (!def) throw new Error(`No IC definition for ${id}`);
+  return {
+    ...extra,
+    vcc: def.vccPin ?? 14,
+    gnd: def.gndPin ?? 7,
+    pinout: def.pins.map((p) => ({ pin: p.number, name: p.name, role: p.type })),
+  };
+}
+
+export const IC_INFO: Record<string, IcInfo> = {
+  '7400': fromDef('7400', {
+    title: '7400 Quad 2-Input NAND Gate',
+    description: 'Four independent 2-input NAND gates in a single 14-pin DIP package. Each gate output is LOW only when both inputs are HIGH.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'B', 'Y (NAND)'],
+      rows: [
+        ['LOW', 'LOW', 'HIGH'],
+        ['LOW', 'HIGH', 'HIGH'],
+        ['HIGH', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', 'LOW'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Floating TTL inputs read HIGH.',
+    ],
+    diagram: { kind: 'quad-gate', gate: 'NAND' },
+  }),
+  '7402': fromDef('7402', {
+    title: '7402 Quad 2-Input NOR Gate',
+    description: 'Four independent 2-input NOR gates. Outputs appear on pins 1, 4, 10, 13; inputs on the adjacent pairs.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'B', 'Y (NOR)'],
+      rows: [
+        ['LOW', 'LOW', 'HIGH'],
+        ['LOW', 'HIGH', 'LOW'],
+        ['HIGH', 'LOW', 'LOW'],
+        ['HIGH', 'HIGH', 'LOW'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Output pins are 1, 4, 10, 13 (non-standard order).',
+    ],
+    diagram: { kind: 'quad-gate', gate: 'NOR' },
+  }),
+  '7404': fromDef('7404', {
+    title: '7404 Hex Inverter (NOT)',
+    description: 'Six independent inverters. Each output is the opposite of its input.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'Y (NOT)'],
+      rows: [
+        ['LOW', 'HIGH'],
+        ['HIGH', 'LOW'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Six inverters map 1→2, 3→4, 5→6, 9→8, 11→10, 13→12.',
+    ],
+    diagram: { kind: 'quad-gate', gate: 'NOT' },
+  }),
+  '7408': fromDef('7408', {
+    title: '7408 Quad 2-Input AND Gate',
+    description: 'Four independent 2-input AND gates. Output is HIGH only when both inputs are HIGH.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'B', 'Y (AND)'],
+      rows: [
+        ['LOW', 'LOW', 'LOW'],
+        ['LOW', 'HIGH', 'LOW'],
+        ['HIGH', 'LOW', 'LOW'],
+        ['HIGH', 'HIGH', 'HIGH'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Same pinout as the 7400 NAND quad.',
+    ],
+    diagram: { kind: 'quad-gate', gate: 'AND' },
+  }),
+  '7432': fromDef('7432', {
+    title: '7432 Quad 2-Input OR Gate',
+    description: 'Four independent 2-input OR gates. Output is LOW only when both inputs are LOW.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'B', 'Y (OR)'],
+      rows: [
+        ['LOW', 'LOW', 'LOW'],
+        ['LOW', 'HIGH', 'HIGH'],
+        ['HIGH', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', 'HIGH'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Same pinout as the 7400 NAND quad.',
+    ],
+    diagram: { kind: 'quad-gate', gate: 'OR' },
+  }),
+  '7486': fromDef('7486', {
+    title: '7486 Quad 2-Input XOR Gate',
+    description: 'Four independent 2-input XOR gates. Output is HIGH when the inputs differ.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'B', 'Y (XOR)'],
+      rows: [
+        ['LOW', 'LOW', 'LOW'],
+        ['LOW', 'HIGH', 'HIGH'],
+        ['HIGH', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', 'LOW'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Same pinout as the 7400 NAND quad.',
+    ],
+    diagram: { kind: 'quad-gate', gate: 'XOR' },
+  }),
+  '7474': fromDef('7474', {
+    title: '7474 Dual D Flip-Flop',
+    description: 'Two positive-edge-triggered D flip-flops with preset and clear. Q follows D on the rising clock edge.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['PRE', 'CLR', 'CLK', 'D', 'Q', 'Q̄'],
+      rows: [
+        ['LOW', 'LOW', '–', '–', 'HIGH', 'HIGH'],
+        ['LOW', 'HIGH', '–', '–', 'HIGH', 'LOW'],
+        ['HIGH', 'LOW', '–', '–', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', '↑', 'd', 'd', 'not d'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'PRE and CLR are active-low and asynchronous.',
+    ],
+    diagram: { kind: 'dff' },
+  }),
+  '7490': fromDef('7490', {
+    title: '7490 Decade Counter',
+    description: 'Decade (divide-by-10) counter. CKA toggles QA (÷2); CKB drives QB/QC/QD as a ÷5. Outputs QA=pin12, QB=pin9, QC=pin8, QD=pin11.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['CKB (÷5)', 'QB', 'QC', 'QD'],
+      rows: [
+        ['0', 'LOW', 'LOW', 'LOW'],
+        ['1', 'LOW', 'LOW', 'HIGH'],
+        ['2', 'LOW', 'HIGH', 'LOW'],
+        ['3', 'LOW', 'HIGH', 'HIGH'],
+        ['4', 'HIGH', 'LOW', 'LOW'],
+      ],
+    },
+    notes: [
+      'Triggers on the falling edge (HIGH→LOW) of CKA and CKB.',
+      'R0(1)&R0(2) HIGH resets to 0000; R9(1)&R9(2) HIGH sets 1001 (overrides R0).',
+      'Pin 5 = VCC, Pin 10 = GND.',
+    ],
+    diagram: { kind: 'decade-counter' },
+  }),
+};

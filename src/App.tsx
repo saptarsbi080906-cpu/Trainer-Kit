@@ -1,0 +1,731 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Breadboard } from './components/Breadboard.tsx';
+import { Chip } from './components/Chip.tsx';
+import { IcLibraryPanel } from './components/IcLibraryPanel.tsx';
+import { TrainerPanel } from './components/TrainerPanel.tsx';
+import { WireLayer } from './components/WireLayer.tsx';
+import { IcInfoCard } from './components/IcInfoCard.tsx';
+import {
+  SVG_HEIGHT,
+  SVG_WIDTH,
+  COL_STEP,
+  ROW_Y,
+  colToX,
+  clientToSvgPoint,
+  getNodePos,
+  snapStartColFromX,
+} from './components/boardLayout.ts';
+import { IC_DEFINITIONS } from './data/icDefinitions.ts';
+import {
+  createClockDriver,
+  type ClockDriver,
+  type ClockFrequencyHz,
+} from './engine/clock.ts';
+import { simulate } from './engine/simulator.ts';
+import type {
+  ICState,
+  LogicLevel,
+  NodeId,
+  PlacedIC,
+  SimulationResult,
+  Wire,
+} from './engine/types.ts';
+import { icPinId } from './engine/types.ts';
+
+const WIRE_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
+
+interface SimContextState {
+  powerOn: boolean;
+  switches: [boolean, boolean, boolean, boolean];
+  pulses: [boolean, boolean];
+  clockHigh: boolean;
+  ics: PlacedIC[];
+  wires: Wire[];
+  icStates: Record<string, ICState>;
+  netLevels: Record<number, LogicLevel>;
+}
+
+export function App() {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const nextIdRef = useRef(1);
+  const clockDriverRef = useRef<ClockDriver | null>(null);
+  const stepLockRef = useRef(false);
+  const stepTimerRef = useRef<number | null>(null);
+  const pulseStateRef = useRef<
+    [
+      { active: boolean; pressedAt: number; timer: number | null },
+      { active: boolean; pressedAt: number; timer: number | null },
+    ]
+  >([
+    { active: false, pressedAt: 0, timer: null },
+    { active: false, pressedAt: 0, timer: null },
+  ]);
+
+  const [powerOn, setPowerOn] = useState(true);
+  const [switches, setSwitches] = useState<[boolean, boolean, boolean, boolean]>([
+    false,
+    false,
+    false,
+    false,
+  ]);
+  const [pulses, setPulses] = useState<[boolean, boolean]>([false, false]);
+  const [clockHigh, setClockHigh] = useState(false);
+  const [clockRunning, setClockRunning] = useState(false);
+  const [clockHz, setClockHz] = useState<ClockFrequencyHz>(1);
+  const [ics, setIcs] = useState<PlacedIC[]>([]);
+  const [wires, setWires] = useState<Wire[]>([]);
+
+  const [wireColor, setWireColor] = useState(WIRE_COLORS[2]);
+  const [wireStart, setWireStart] = useState<NodeId | null>(null);
+  const [selectedWire, setSelectedWire] = useState<string | null>(null);
+  const [hoveredWire, setHoveredWire] = useState<string | null>(null);
+  const [dimIcs, setDimIcs] = useState(false);
+  const [infoIcId, setInfoIcId] = useState<string | null>(null);
+  const [infoIcInstanceId, setInfoIcInstanceId] = useState<string | null>(null);
+  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoveredNode, setHoveredNode] = useState<NodeId | null>(null);
+  const [ghostCol, setGhostCol] = useState<number | null>(null);
+  const [draggedIcType, setDraggedIcType] = useState<string | null>(null);
+  const [draggingIcId, setDraggingIcId] = useState<string | null>(null);
+
+  const ctxRef = useRef<SimContextState>({
+    powerOn: true,
+    switches: [false, false, false, false],
+    pulses: [false, false],
+    clockHigh: false,
+    ics: [],
+    wires: [],
+    icStates: {},
+    netLevels: {},
+  });
+
+  // Timing history: per placed IC instance, capped at 40 samples. Read-only.
+  const timingRef = useRef<Map<string, { signals: string[]; samples: Array<Record<string, LogicLevel>> }>>(
+    new Map(),
+  );
+  const MAX_TIMING_SAMPLES = 40;
+
+  const [sim, setSim] = useState<SimulationResult>(() =>
+    simulate([], [], {
+      powerOn: true,
+      switches: [false, false, false, false],
+      pulses: [false, false],
+      clockHigh: false,
+    }),
+  );
+
+  const commitSimulation = useCallback(() => {
+    const c = ctxRef.current;
+    const result = simulate(
+      c.ics,
+      c.wires,
+      {
+        powerOn: c.powerOn,
+        switches: c.switches,
+        pulses: c.pulses,
+        clockHigh: c.clockHigh,
+      },
+      c.icStates,
+      c.netLevels,
+    );
+    c.icStates = result.icStates;
+    c.netLevels = result.netLevels;
+
+    // Record timing samples for sequential ICs (read-only).
+    for (const ic of c.ics) {
+      const def = IC_DEFINITIONS[ic.type];
+      if (!def) continue;
+      if (def.id !== '7474' && def.id !== '7490') continue;
+      const entry = timingRef.current.get(ic.id) || {
+        signals: def.id === '7474' ? ['CLK', 'Q', 'Qbar'] : ['CLK', 'QA', 'QB', 'QC', 'QD'],
+        samples: [] as Array<Record<string, LogicLevel>>,
+      };
+      const sample: Record<string, LogicLevel> = {};
+      const readPin = (pin: number): LogicLevel => {
+        const node = icPinId(ic.id, pin);
+        const net = result.nodeToNet[node];
+        return net !== undefined ? result.netLevels[net] ?? 'Z' : 'Z';
+      };
+      if (def.id === '7474') {
+        sample['CLK'] = readPin(3);
+        sample['Q'] = readPin(5);
+        sample['Qbar'] = readPin(6);
+      } else {
+        sample['CLK'] = readPin(14);
+        sample['QA'] = readPin(12);
+        sample['QB'] = readPin(9);
+        sample['QC'] = readPin(8);
+        sample['QD'] = readPin(11);
+      }
+      entry.samples.push(sample);
+      if (entry.samples.length > MAX_TIMING_SAMPLES) {
+        entry.samples.shift();
+      }
+      timingRef.current.set(ic.id, entry);
+    }
+
+    setSim(result);
+  }, []);
+
+  // Read-only selector: timing history for a placed IC instance.
+  const getTimingData = (instanceId: string) => {
+    return timingRef.current.get(instanceId) ?? null;
+  };
+
+  useEffect(() => {
+    const driver = createClockDriver(1, (high) => {
+      ctxRef.current.clockHigh = high;
+      setClockHigh(high);
+      commitSimulation();
+    });
+    clockDriverRef.current = driver;
+    return () => {
+      driver.destroy();
+      if (stepTimerRef.current !== null) clearTimeout(stepTimerRef.current);
+      for (const p of pulseStateRef.current) {
+        if (p.timer !== null) clearTimeout(p.timer);
+      }
+    };
+  }, [commitSimulation]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      handleKeyDown(e);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const getNodeLevel = (node: NodeId): LogicLevel => {
+    if (!powerOn) return 'LOW';
+    const net = sim.nodeToNet[node];
+    if (net === undefined) return 'Z';
+    return sim.netLevels[net] ?? 'Z';
+  };
+
+  const handleTogglePower = () => {
+    const nextPower = !ctxRef.current.powerOn;
+    ctxRef.current.powerOn = nextPower;
+    setPowerOn(nextPower);
+
+    if (!nextPower) {
+      clockDriverRef.current?.stop();
+      setClockRunning(false);
+      ctxRef.current.clockHigh = false;
+      setClockHigh(false);
+      ctxRef.current.pulses = [false, false];
+      setPulses([false, false]);
+      ctxRef.current.icStates = {};
+      ctxRef.current.netLevels = {};
+    }
+    commitSimulation();
+  };
+
+  const handleToggleSwitch = (idx: number) => {
+    const next: [boolean, boolean, boolean, boolean] = [...ctxRef.current.switches];
+    next[idx] = !next[idx];
+    ctxRef.current.switches = next;
+    setSwitches(next);
+    commitSimulation();
+  };
+
+  const handlePulsePress = (idx: number) => {
+    const p = pulseStateRef.current[idx];
+    if (p.active) return; // debounce guard
+    p.active = true;
+    p.pressedAt = performance.now();
+
+    const next: [boolean, boolean] = [...ctxRef.current.pulses];
+    next[idx] = true;
+    ctxRef.current.pulses = next;
+    setPulses(next);
+    commitSimulation();
+  };
+
+  const handlePulseRelease = (idx: number) => {
+    const p = pulseStateRef.current[idx];
+    if (!p.active || !ctxRef.current.pulses[idx]) return;
+
+    const elapsed = performance.now() - p.pressedAt;
+    const remaining = Math.max(0, 80 - elapsed);
+    if (p.timer !== null) clearTimeout(p.timer);
+    p.timer = window.setTimeout(() => {
+      const next: [boolean, boolean] = [...ctxRef.current.pulses];
+      next[idx] = false;
+      ctxRef.current.pulses = next;
+      setPulses(next);
+      commitSimulation();
+
+      p.timer = window.setTimeout(() => {
+        p.active = false;
+        p.timer = null;
+      }, 20);
+    }, remaining);
+  };
+
+  const handleClockFreqChange = (hz: ClockFrequencyHz) => {
+    setClockHz(hz);
+    clockDriverRef.current?.setFrequency(hz);
+  };
+
+  const handleToggleClock = () => {
+    if (!ctxRef.current.powerOn) return;
+    if (clockRunning) {
+      clockDriverRef.current?.stop();
+      setClockRunning(false);
+    } else {
+      clockDriverRef.current?.start();
+      setClockRunning(true);
+    }
+  };
+
+  const handleStepClock = () => {
+    if (!ctxRef.current.powerOn || stepLockRef.current) return;
+    if (clockRunning) {
+      clockDriverRef.current?.stop();
+      setClockRunning(false);
+    }
+    stepLockRef.current = true;
+    ctxRef.current.clockHigh = true;
+    setClockHigh(true);
+    commitSimulation();
+
+    stepTimerRef.current = window.setTimeout(() => {
+      ctxRef.current.clockHigh = false;
+      setClockHigh(false);
+      commitSimulation();
+      stepLockRef.current = false;
+      stepTimerRef.current = null;
+    }, 60);
+  };
+
+  // --- Auto-bend: push midpoint away from IC bodies the straight path crosses ---
+
+  function icBodyBounds(ic: PlacedIC): { left: number; right: number; top: number; bottom: number } | null {
+    const def = IC_DEFINITIONS[ic.type];
+    if (!def) return null;
+    const half = def.pinCount / 2;
+    const xStart = colToX(ic.startCol);
+    const width = (half - 1) * COL_STEP + 18;
+    return {
+      left: xStart - 9,
+      right: xStart - 9 + width,
+      top: ROW_Y.e + 4,
+      bottom: ROW_Y.f - 8,
+    };
+  }
+
+  function cross2(ax: number, ay: number, bx: number, by: number): number {
+    return ax * by - ay * bx;
+  }
+
+  function pointInRect(px: number, py: number, r: { left: number; right: number; top: number; bottom: number }): boolean {
+    return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
+  }
+
+  function segmentsIntersect(
+    p1: { x: number; y: number },
+    p2: { x: number; y: number },
+    p3: { x: number; y: number },
+    p4: { x: number; y: number },
+  ): boolean {
+    const d1 = cross2(p4.x - p3.x, p4.y - p3.y, p1.x - p3.x, p1.y - p3.y);
+    const d2 = cross2(p4.x - p3.x, p4.y - p3.y, p2.x - p3.x, p2.y - p3.y);
+    const d3 = cross2(p2.x - p1.x, p2.y - p1.y, p3.x - p1.x, p3.y - p1.y);
+    const d4 = cross2(p2.x - p1.x, p2.y - p1.y, p4.x - p1.x, p4.y - p1.y);
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+        ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+    return false;
+  }
+
+  function segIntersectsRect(a: { x: number; y: number }, b: { x: number; y: number }, r: { left: number; right: number; top: number; bottom: number }): boolean {
+    if (pointInRect(a.x, a.y, r) || pointInRect(b.x, b.y, r)) return true;
+    const edges = [
+      { x: r.left, y: r.top, x2: r.right, y2: r.top },
+      { x: r.right, y: r.top, x2: r.right, y2: r.bottom },
+      { x: r.right, y: r.bottom, x2: r.left, y2: r.bottom },
+      { x: r.left, y: r.bottom, x2: r.left, y2: r.top },
+    ];
+    return edges.some((e) => segmentsIntersect(a, b, { x: e.x, y: e.y }, { x: e.x2, y: e.y2 }));
+  }
+
+  function computeAutoBend(a: { x: number; y: number }, b: { x: number; y: number }): { dx: number; dy: number } {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len === 0) return { dx: 0, dy: 0 };
+    const ux = dx / len;
+    const uy = dy / len;
+    let offsetX = 0;
+    let offsetY = 0;
+    for (const ic of ctxRef.current.ics) {
+      const rect = icBodyBounds(ic);
+      if (!rect) continue;
+      if (!segIntersectsRect(a, b, rect)) continue;
+      const cx = (rect.left + rect.right) / 2;
+      const cy = (rect.top + rect.bottom) / 2;
+      const side = cross2(dx, dy, cx - a.x, cy - a.y);
+      const pushX = side >= 0 ? uy : -uy;
+      const pushY = side >= 0 ? -ux : ux;
+      offsetX += pushX * 40;
+      offsetY += pushY * 40;
+    }
+    return { dx: offsetX, dy: offsetY };
+  }
+
+  const handleNodeClick = (node: NodeId) => {
+    if (wireStart === null) {
+      setWireStart(node);
+      return;
+    }
+    if (wireStart === node) {
+      setWireStart(null);
+      return;
+    }
+    const a = getNodePos(wireStart);
+    const b = getNodePos(node);
+    if (!a || !b) {
+      setWireStart(null);
+      return;
+    }
+    const id = `w-${nextIdRef.current++}`;
+    const bend = computeAutoBend(a, b);
+    const nextWires = [...ctxRef.current.wires, { id, from: wireStart, to: node, color: wireColor, bend }];
+    ctxRef.current.wires = nextWires;
+    setWires(nextWires);
+    setWireStart(null);
+    commitSimulation();
+  };
+
+  const handleDeleteWire = (wireId: string) => {
+    const nextWires = ctxRef.current.wires.filter((w) => w.id !== wireId);
+    ctxRef.current.wires = nextWires;
+    setWires(nextWires);
+    commitSimulation();
+  };
+
+  const setWireBend = (wireId: string, dx: number, dy: number) => {
+    const nextWires = ctxRef.current.wires.map((w) =>
+      w.id === wireId ? { ...w, bend: { dx, dy } } : w,
+    );
+    ctxRef.current.wires = nextWires;
+    setWires(nextWires);
+  };
+  void setWireBend;
+
+  const handleSelectWire = (wireId: string | null) => {
+    setSelectedWire(wireId);
+  };
+
+  const handleResetBend = (wireId: string) => {
+    setWireBend(wireId, 0, 0);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setWireStart(null);
+      setSelectedWire(null);
+      setInfoIcId(null);
+      setInfoIcInstanceId(null);
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedWire) {
+      handleDeleteWire(selectedWire);
+      setSelectedWire(null);
+    }
+  };
+
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!svgRef.current) return;
+    const pt = clientToSvgPoint(svgRef.current, e.clientX, e.clientY);
+    if (wireStart) {
+      setPointerPos(pt);
+    }
+    if (draggingIcId) {
+      const col = snapStartColFromX(pt.x);
+      const nextIcs = ctxRef.current.ics.map((ic) =>
+        ic.id === draggingIcId ? { ...ic, startCol: col } : ic,
+      );
+      ctxRef.current.ics = nextIcs;
+      setIcs(nextIcs);
+      commitSimulation();
+    }
+  };
+
+  const handleSvgPointerUp = () => {
+    if (draggingIcId) {
+      setDraggingIcId(null);
+    }
+  };
+
+  const handleDropNewIc = (e: React.DragEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    setGhostCol(null);
+    const icType = e.dataTransfer.getData('text/plain') || draggedIcType;
+    setDraggedIcType(null);
+    if (!svgRef.current || !icType || !(icType in IC_DEFINITIONS)) return;
+
+    const pt = clientToSvgPoint(svgRef.current, e.clientX, e.clientY);
+    const startCol = snapStartColFromX(pt.x);
+    const id = `ic-${nextIdRef.current++}`;
+    const nextIcs = [...ctxRef.current.ics, { id, type: icType, startCol }];
+    ctxRef.current.ics = nextIcs;
+    setIcs(nextIcs);
+    commitSimulation();
+  };
+
+  const handleDeleteIc = (id: string) => {
+    const nextIcs = ctxRef.current.ics.filter((item) => item.id !== id);
+    delete ctxRef.current.icStates[id];
+    timingRef.current.delete(id);
+    ctxRef.current.ics = nextIcs;
+    setIcs(nextIcs);
+    commitSimulation();
+  };
+
+  const handleClearBoard = () => {
+    clockDriverRef.current?.stop();
+    setClockRunning(false);
+    ctxRef.current.clockHigh = false;
+    setClockHigh(false);
+    ctxRef.current.ics = [];
+    ctxRef.current.wires = [];
+    ctxRef.current.icStates = {};
+    ctxRef.current.netLevels = {};
+    timingRef.current.clear();
+    setIcs([]);
+    setWires([]);
+    setWireStart(null);
+    commitSimulation();
+  };
+
+  const handleDragOverSvg = (e: React.DragEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    if (!svgRef.current) return;
+    const pt = clientToSvgPoint(svgRef.current, e.clientX, e.clientY);
+    setGhostCol(snapStartColFromX(pt.x));
+  };
+
+  // --- Circuit save / load (localStorage) ---
+  const STORAGE_KEY = 'digital-logic-trainer-circuit';
+
+  const saveCircuit = useCallback(() => {
+    try {
+      const circuit = { ics, wires };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(circuit));
+    } catch {
+      // ignore storage errors (e.g. private mode, quota exceeded)
+    }
+  }, [ics, wires]);
+
+  const loadCircuit = useCallback(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const circuit = JSON.parse(raw);
+      if (circuit.ics && Array.isArray(circuit.ics)) {
+        ctxRef.current.ics = circuit.ics;
+        setIcs(circuit.ics);
+      }
+      if (circuit.wires && Array.isArray(circuit.wires)) {
+        ctxRef.current.wires = circuit.wires;
+        setWires(circuit.wires);
+      }
+    } catch {
+      // ignore corrupt stored data
+    }
+  }, []);
+
+  // Auto-save whenever ics or wires change (bend is part of each wire).
+  useEffect(() => {
+    saveCircuit();
+  }, [ics, wires, saveCircuit]);
+
+  // Auto-load the saved circuit on mount.
+  useEffect(() => {
+    loadCircuit();
+  }, [loadCircuit]);
+
+  const activeNet =
+    wireStart !== null
+      ? (sim.nodeToNet[wireStart] ?? null)
+      : hoveredNode !== null
+        ? (sim.nodeToNet[hoveredNode] ?? null)
+        : null;
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      {/* Top Bar */}
+      <header className="border-b border-slate-800 bg-slate-900/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-base font-bold tracking-tight text-slate-100">
+            Digital Logic Trainer
+          </h1>
+          <span className="text-xs text-slate-400 hidden sm:inline">
+            74xx TTL Logic &amp; Sequential Simulator
+          </span>
+        </div>
+
+        {/* Wire Colors & Clear */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-slate-400 mr-1">Wire:</span>
+            {WIRE_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Wire color ${c}`}
+                onClick={() => setWireColor(c)}
+                className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                  wireColor === c ? 'border-white scale-110' : 'border-slate-700'
+                }`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleClearBoard}
+            className="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200"
+          >
+            Clear Board
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDimIcs((d) => !d)}
+            aria-pressed={dimIcs}
+            className={`px-2.5 py-1 text-xs rounded border ${dimIcs ? 'bg-amber-900/50 border-amber-500 text-amber-200' : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'}`}
+          >
+            Dim ICs
+          </button>
+        </div>
+      </header>
+
+      {/* Main Workspace */}
+      <main className="flex-1 flex flex-col lg:flex-row items-stretch gap-4 p-4 max-w-[1440px] w-full mx-auto">
+        <div className="flex-1 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-2xl min-w-0">
+          <svg
+            ref={svgRef}
+            data-testid="trainer-svg"
+            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+            className="w-full h-auto select-none block"
+            onClick={() => {
+              setWireStart(null);
+              setSelectedWire(null);
+            }}
+            onPointerMove={handleSvgPointerMove}
+            onPointerUp={handleSvgPointerUp}
+            onDragOver={handleDragOverSvg}
+            onDragLeave={() => setGhostCol(null)}
+            onDrop={handleDropNewIc}
+          >
+            <TrainerPanel
+              powerOn={powerOn}
+              switches={switches}
+              pulses={pulses}
+              clockHigh={clockHigh}
+              clockRunning={clockRunning}
+              clockHz={clockHz}
+              ledStates={sim.ledStates}
+              wireStart={wireStart}
+              getNodeLevel={getNodeLevel}
+              onTogglePower={handleTogglePower}
+              onToggleSwitch={handleToggleSwitch}
+              onPulsePress={handlePulsePress}
+              onPulseRelease={handlePulseRelease}
+              onClockFreqChange={handleClockFreqChange}
+              onToggleClock={handleToggleClock}
+              onStepClock={handleStepClock}
+              onTerminalClick={handleNodeClick}
+            />
+
+            <Breadboard
+              wireStart={wireStart}
+              hoveredNode={hoveredNode}
+              activeNet={activeNet}
+              nodeToNet={sim.nodeToNet}
+              ghostCol={ghostCol}
+              onHoleClick={handleNodeClick}
+              onHoleHover={setHoveredNode}
+            />
+
+            {ics.map((ic) => (
+              <g key={`ic-layer-${ic.id}`} style={{ opacity: dimIcs ? 0.35 : 1 }}>
+                <Chip
+                  key={ic.id}
+                  ic={ic}
+                  powerOn={powerOn}
+                  powered={Boolean(sim.icPowered[ic.id])}
+                  floatingPins={sim.floatingPins[ic.id] ?? []}
+                  onPointerDownDrag={(id) => setDraggingIcId(id)}
+                  onDelete={handleDeleteIc}
+                  onViewDatasheet={(instanceId, icType) => {
+                    setInfoIcId(icType);
+                    setInfoIcInstanceId(instanceId);
+                  }}
+                />
+              </g>
+            ))}
+
+            <WireLayer
+              wires={wires}
+              wireStart={wireStart}
+              pointerPos={pointerPos}
+              activeWireColor={wireColor}
+              nodeToNet={sim.nodeToNet}
+              contentionNets={sim.contentionNets}
+              selectedWire={selectedWire}
+              hoveredWire={hoveredWire}
+              onSelectWire={handleSelectWire}
+              onWireBendDrag={setWireBend}
+              onResetBend={handleResetBend}
+              onHoverWire={setHoveredWire}
+            />
+          </svg>
+        </div>
+
+        <IcLibraryPanel
+          warnings={sim.warnings}
+          onDragStartIc={(type) => setDraggedIcType(type)}
+          onDragEndIc={() => {
+            setGhostCol(null);
+            setDraggedIcType(null);
+          }}
+          onViewIcInfo={(icId) => {
+            setInfoIcId(icId);
+            setInfoIcInstanceId(null);
+          }}
+        />
+        <IcInfoCard
+          icId={infoIcId}
+          instanceId={infoIcInstanceId}
+          sim={sim}
+          timing={infoIcInstanceId ? getTimingData(infoIcInstanceId) : null}
+          isOpen={infoIcId !== null}
+          onClose={() => {
+            setInfoIcId(null);
+            setInfoIcInstanceId(null);
+          }}
+        />
+      </main>
+
+      {/* Status Footer */}
+      <footer className="border-t border-slate-800 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          Drag an IC from the right library onto the center gap · Click two holes/terminals to wire · Click a wire to delete
+        </span>
+        <span className="font-mono">
+          {ics.length === 0
+            ? 'No IC placed'
+            : ics
+                .map((ic) => `${ic.id} (${ic.type} @ col ${ic.startCol}): ${sim.icPowered[ic.id] ? 'POWERED' : 'UNPOWERED'}`)
+                .join(' | ')}
+        </span>
+      </footer>
+    </div>
+  );
+}
+
+export default App;
