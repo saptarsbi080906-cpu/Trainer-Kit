@@ -712,9 +712,9 @@ export function App() {
       </main>
 
       {/* Status Footer */}
-      <footer className="border-t border-slate-800 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+      <footer className="border-t border-slate-800 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-3">
         <span>
-          Drag an IC from the right library onto the center gap · Click two holes/terminals to wire · Click a wire to delete
+          Made by <strong className="text-slate-200">Saptarshi Sarkar</strong> · Drag an IC from the right library onto the center gap · Click two holes/terminals to wire · Click a wire to delete
         </span>
         <span className="font-mono">
           {ics.length === 0
