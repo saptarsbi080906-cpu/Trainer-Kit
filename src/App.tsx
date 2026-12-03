@@ -34,9 +34,13 @@ import { icPinId } from './engine/types.ts';
 
 const WIRE_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
 
+// Six logic switches (A-F). Defined once so every place stays in sync.
+type Switches = [boolean, boolean, boolean, boolean, boolean, boolean];
+const initialSwitches = (): Switches => [false, false, false, false, false, false];
+
 interface SimContextState {
   powerOn: boolean;
-  switches: [boolean, boolean, boolean, boolean];
+  switches: Switches;
   pulses: [boolean, boolean];
   clockHigh: boolean;
   ics: PlacedIC[];
@@ -45,9 +49,60 @@ interface SimContextState {
   netLevels: Record<number, LogicLevel>;
 }
 
+// --- Circuit save / load (localStorage) ---
+const STORAGE_KEY = 'digital-logic-trainer-circuit';
+
+interface SavedCircuit {
+  ics: PlacedIC[];
+  wires: Wire[];
+}
+
+// Read the saved circuit once, before the first render, so nothing can
+// overwrite it with an empty circuit first.
+function loadSavedCircuit(): SavedCircuit {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ics: [], wires: [] };
+    const parsed = JSON.parse(raw);
+    const ics: PlacedIC[] = Array.isArray(parsed?.ics)
+      ? (parsed.ics as PlacedIC[]).filter(
+          (ic) =>
+            ic &&
+            typeof ic.id === 'string' &&
+            typeof ic.startCol === 'number' &&
+            ic.type in IC_DEFINITIONS,
+        )
+      : [];
+    const wires: Wire[] = Array.isArray(parsed?.wires)
+      ? (parsed.wires as Wire[]).filter(
+          (w) =>
+            w &&
+            typeof w.id === 'string' &&
+            typeof w.from === 'string' &&
+            typeof w.to === 'string',
+        )
+      : [];
+    return { ics, wires };
+  } catch {
+    return { ics: [], wires: [] };
+  }
+}
+
+// New ids must not collide with ids restored from storage ("w-3", "ic-4", ...).
+function nextIdAfter(saved: SavedCircuit): number {
+  let max = 0;
+  for (const item of [...saved.ics, ...saved.wires]) {
+    const m = /-(\d+)$/.exec(item.id);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return max + 1;
+}
+
 export function App() {
+  const [saved] = useState<SavedCircuit>(loadSavedCircuit);
+
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const nextIdRef = useRef(1);
+  const nextIdRef = useRef(nextIdAfter(saved));
   const clockDriverRef = useRef<ClockDriver | null>(null);
   const stepLockRef = useRef(false);
   const stepTimerRef = useRef<number | null>(null);
@@ -62,20 +117,13 @@ export function App() {
   ]);
 
   const [powerOn, setPowerOn] = useState(true);
-  const [switches, setSwitches] = useState<[boolean, boolean, boolean, boolean,boolean,boolean]>([
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-  ]);
+  const [switches, setSwitches] = useState<Switches>(initialSwitches);
   const [pulses, setPulses] = useState<[boolean, boolean]>([false, false]);
   const [clockHigh, setClockHigh] = useState(false);
   const [clockRunning, setClockRunning] = useState(false);
   const [clockHz, setClockHz] = useState<ClockFrequencyHz>(1);
-  const [ics, setIcs] = useState<PlacedIC[]>([]);
-  const [wires, setWires] = useState<Wire[]>([]);
+  const [ics, setIcs] = useState<PlacedIC[]>(saved.ics);
+  const [wires, setWires] = useState<Wire[]>(saved.wires);
 
   const [wireColor, setWireColor] = useState(WIRE_COLORS[2]);
   const [wireStart, setWireStart] = useState<NodeId | null>(null);
@@ -92,11 +140,11 @@ export function App() {
 
   const ctxRef = useRef<SimContextState>({
     powerOn: true,
-    switches: [false, false, false, false],
+    switches: initialSwitches(),
     pulses: [false, false],
     clockHigh: false,
-    ics: [],
-    wires: [],
+    ics: saved.ics,
+    wires: saved.wires,
     icStates: {},
     netLevels: {},
   });
@@ -108,9 +156,9 @@ export function App() {
   const MAX_TIMING_SAMPLES = 40;
 
   const [sim, setSim] = useState<SimulationResult>(() =>
-    simulate([], [], {
+    simulate(saved.ics, saved.wires, {
       powerOn: true,
-      switches: [false, false, false, false],
+      switches: initialSwitches(),
       pulses: [false, false],
       clockHigh: false,
     }),
@@ -190,6 +238,7 @@ export function App() {
     };
   }, [commitSimulation]);
 
+  // Re-register when the selected wire changes so Delete sees the current selection.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -198,6 +247,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedWire]);
 
   const getNodeLevel = (node: NodeId): LogicLevel => {
@@ -226,7 +276,7 @@ export function App() {
   };
 
   const handleToggleSwitch = (idx: number) => {
-    const next: [boolean, boolean, boolean, boolean] = [...ctxRef.current.switches];
+    const next: Switches = [...ctxRef.current.switches];
     next[idx] = !next[idx];
     ctxRef.current.switches = next;
     setSwitches(next);
@@ -417,7 +467,6 @@ export function App() {
     ctxRef.current.wires = nextWires;
     setWires(nextWires);
   };
-  void setWireBend;
 
   const handleSelectWire = (wireId: string | null) => {
     setSelectedWire(wireId);
@@ -502,6 +551,7 @@ export function App() {
     setIcs([]);
     setWires([]);
     setWireStart(null);
+    setSelectedWire(null);
     commitSimulation();
   };
 
@@ -512,45 +562,16 @@ export function App() {
     setGhostCol(snapStartColFromX(pt.x));
   };
 
-  // --- Circuit save / load (localStorage) ---
-  const STORAGE_KEY = 'digital-logic-trainer-circuit';
-
-  const saveCircuit = useCallback(() => {
+  // Auto-save whenever ics or wires change (bend is part of each wire).
+  // Loading already happened before the first render (see loadSavedCircuit),
+  // so this can never overwrite a saved circuit with an empty one.
+  useEffect(() => {
     try {
-      const circuit = { ics, wires };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(circuit));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ics, wires }));
     } catch {
       // ignore storage errors (e.g. private mode, quota exceeded)
     }
   }, [ics, wires]);
-
-  const loadCircuit = useCallback(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const circuit = JSON.parse(raw);
-      if (circuit.ics && Array.isArray(circuit.ics)) {
-        ctxRef.current.ics = circuit.ics;
-        setIcs(circuit.ics);
-      }
-      if (circuit.wires && Array.isArray(circuit.wires)) {
-        ctxRef.current.wires = circuit.wires;
-        setWires(circuit.wires);
-      }
-    } catch {
-      // ignore corrupt stored data
-    }
-  }, []);
-
-  // Auto-save whenever ics or wires change (bend is part of each wire).
-  useEffect(() => {
-    saveCircuit();
-  }, [ics, wires, saveCircuit]);
-
-  // Auto-load the saved circuit on mount.
-  useEffect(() => {
-    loadCircuit();
-  }, [loadCircuit]);
 
   const activeNet =
     wireStart !== null
