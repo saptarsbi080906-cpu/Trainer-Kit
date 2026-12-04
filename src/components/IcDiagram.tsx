@@ -493,6 +493,127 @@ function DffDiagram({
   );
 }
 
+function JkDiagram({
+  info,
+  pinLevels,
+  icState,
+  floatingPins,
+  timing,
+}: IcDiagramProps) {
+  const j1 = pinNum(info, '1J') ?? pinNum(info, 'J1') ?? 5;
+  const k1 = pinNum(info, '1K') ?? pinNum(info, 'K1') ?? 6;
+  const clk1 = pinNum(info, '1CLK') ?? pinNum(info, 'CLK1') ?? 2;
+  const pre1 = pinNum(info, '1PRE') ?? pinNum(info, 'PRE1') ?? null;
+  const clr1 = pinNum(info, '1CLR') ?? pinNum(info, 'CLR1') ?? 1;
+  const q1 = pinNum(info, '1Q') ?? pinNum(info, 'Q1') ?? 3;
+  const qb1 = pinNum(info, '1Qbar') ?? pinNum(info, 'Q1bar') ?? 4;
+
+  const j2 = pinNum(info, '2J') ?? pinNum(info, 'J2') ?? 11;
+  const k2 = pinNum(info, '2K') ?? pinNum(info, 'K2') ?? 10;
+  const clk2 = pinNum(info, '2CLK') ?? pinNum(info, 'CLK2') ?? 12;
+  const pre2 = pinNum(info, '2PRE') ?? pinNum(info, 'PRE2') ?? 13;
+  const clr2 = pinNum(info, '2CLR') ?? pinNum(info, 'CLR2') ?? null;
+  const q2 = pinNum(info, '2Q') ?? pinNum(info, 'Q2') ?? 9;
+  const qb2 = pinNum(info, '2Qbar') ?? pinNum(info, 'Q2bar') ?? 8;
+
+  const fp = floatingPins ?? [];
+
+  const q1Val = icState?.['ff1_q'] === 'HIGH' ? 'HIGH' : 'LOW';
+  const q2Val = icState?.['ff2_q'] === 'HIGH' ? 'HIGH' : 'LOW';
+
+  const pinLvl = (pin: number | null): LogicLevel => {
+    if (!pin || !pinLevels) return 'Z';
+    return pinLevels[pin] ?? 'Z';
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
+        <defs>
+          <marker id="arrowJk" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
+          </marker>
+        </defs>
+        <rect x={50} y={40} width={130} height={110} rx={6} fill="#020617" stroke="#475569" strokeWidth="2" />
+        <text x={115} y={92} textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="800" fill={levelColor(pinLvl(q1), isFloating(q1, fp))}>FF1 Q = {q1Val}</text>
+        <rect x={240} y={40} width={130} height={110} rx={6} fill="#020617" stroke="#475569" strokeWidth="2" />
+        <text x={305} y={92} textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="800" fill={levelColor(pinLvl(q2), isFloating(q2, fp))}>FF2 Q = {q2Val}</text>
+        <g>
+          <line x1={0} y1={66} x2={50} y2={66} stroke={levelColor(pinLvl(j1), isFloating(j1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={-6} y={70} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(j1), isFloating(j1, fp))} fontWeight="600">{j1}</text>
+          <text x={0} y={56} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">J</text>
+          <line x1={0} y1={100} x2={50} y2={100} stroke={levelColor(pinLvl(k1), isFloating(k1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={-6} y={104} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(k1), isFloating(k1, fp))} fontWeight="600">{k1}</text>
+          <text x={0} y={116} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">K</text>
+        </g>
+        <g>
+          <line x1={115} y1={150} x2={115} y2={170} stroke={levelColor(pinLvl(clk1), isFloating(clk1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={115} y={186} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk1), isFloating(clk1, fp))} fontWeight="600">{clk1}</text>
+          <text x={115} y={156} textAnchor="middle" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLK</text>
+        </g>
+        <g>
+          <line x1={180} y1={66} x2={230} y2={66} stroke={levelColor(pinLvl(q1), isFloating(q1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={236} y={70} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(q1), isFloating(q1, fp))} fontWeight="600">{q1}</text>
+          <text x={236} y={80} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q</text>
+          <line x1={180} y1={100} x2={230} y2={100} stroke={levelColor(pinLvl(qb1), isFloating(qb1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={236} y={104} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(qb1), isFloating(qb1, fp))} fontWeight="600">{qb1}</text>
+          <text x={236} y={116} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q\u0304</text>
+        </g>
+        <g>
+          <line x1={190} y1={66} x2={240} y2={66} stroke={levelColor(pinLvl(j2), isFloating(j2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={184} y={70} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(j2), isFloating(j2, fp))} fontWeight="600">{j2}</text>
+          <text x={190} y={56} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">J</text>
+          <line x1={190} y1={100} x2={240} y2={100} stroke={levelColor(pinLvl(k2), isFloating(k2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={184} y={104} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(k2), isFloating(k2, fp))} fontWeight="600">{k2}</text>
+          <text x={190} y={116} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">K</text>
+        </g>
+        <g>
+          <line x1={305} y1={150} x2={305} y2={170} stroke={levelColor(pinLvl(clk2), isFloating(clk2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={305} y={186} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk2), isFloating(clk2, fp))} fontWeight="600">{clk2}</text>
+          <text x={305} y={156} textAnchor="middle" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLK</text>
+        </g>
+        <g>
+          <line x1={370} y1={66} x2={420} y2={66} stroke={levelColor(pinLvl(q2), isFloating(q2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={426} y={70} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(q2), isFloating(q2, fp))} fontWeight="600">{q2}</text>
+          <text x={426} y={80} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q</text>
+          <line x1={370} y1={100} x2={420} y2={100} stroke={levelColor(pinLvl(qb2), isFloating(qb2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          <text x={426} y={104} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(qb2), isFloating(qb2, fp))} fontWeight="600">{qb2}</text>
+          <text x={426} y={116} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q\u0304</text>
+        </g>
+        {pre1 && (
+          <g>
+            <line x1={50} y1={20} x2={50} y2={40} stroke={levelColor(pinLvl(pre1), isFloating(pre1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            <text x={44} y={14} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(pre1), isFloating(pre1, fp))} fontWeight="600">{pre1}</text>
+            <text x={44} y={6} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">PRE</text>
+          </g>
+        )}
+        {clr1 && (
+          <g>
+            <line x1={180} y1={20} x2={180} y2={40} stroke={levelColor(pinLvl(clr1), isFloating(clr1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            <text x={186} y={14} textAnchor="start" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clr1), isFloating(clr1, fp))} fontWeight="600">{clr1}</text>
+            <text x={186} y={6} textAnchor="start" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLR</text>
+          </g>
+        )}
+        {pre2 && (
+          <g>
+            <line x1={370} y1={20} x2={370} y2={40} stroke={levelColor(pinLvl(pre2), isFloating(pre2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            <text x={376} y={14} textAnchor="start" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(pre2), isFloating(pre2, fp))} fontWeight="600">{pre2}</text>
+            <text x={376} y={6} textAnchor="start" fontSize="9" fontFamily="monospace" fill="#94a3b8">PRE</text>
+          </g>
+        )}
+        {clr2 && (
+          <g>
+            <line x1={240} y1={20} x2={240} y2={40} stroke={levelColor(pinLvl(clr2), isFloating(clr2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            <text x={234} y={14} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clr2), isFloating(clr2, fp))} fontWeight="600">{clr2}</text>
+            <text x={234} y={6} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLR</text>
+          </g>
+        )}
+      </svg>
+      <p className="text-xs text-slate-400 text-center">Negative-edge triggered · PRE/CLR active-low · Tie J=K for T flip-flop</p>
+      {timing && <TimingTraces timing={timing} />}
+    </div>
+  );
+}
 function DecadeCounterDiagram({
   info,
   pinLevels,
@@ -813,5 +934,6 @@ export function IcDiagram({ info, pinLevels, icState, floatingPins, timing }: Ic
   if (kind === 'quad-gate') return <QuadGateDiagram info={info} pinLevels={pinLevels} floatingPins={floatingPins} />;
   if (kind === 'dff') return <DffDiagram info={info} pinLevels={pinLevels} icState={icState} floatingPins={floatingPins} timing={timing} />;
   if (kind === 'decade-counter') return <DecadeCounterDiagram info={info} pinLevels={pinLevels} icState={icState} floatingPins={floatingPins} timing={timing} />;
+  if (kind === 'jkff') return <JkDiagram info={info} pinLevels={pinLevels} icState={icState} floatingPins={floatingPins} timing={timing} />;
   return <div className="text-slate-500 text-sm">Diagram not available</div>;
 }

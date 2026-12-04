@@ -216,6 +216,101 @@ function evalSevenSegment(inputs: Record<number, BitLevel>): Record<number, BitL
   return outs;
 }
 
+// 7476 Dual JK Flip-Flop pinout (negative-edge triggered, preset & clear):
+// 1 1CLR, 2 1CLK, 3 1Q, 4 1Qbar, 5 1J, 6 1K, 7 GND,
+// 8 2Qbar, 9 2Q, 10 2K, 11 2J, 12 2CLK, 13 2PRE, 14 VCC
+const JKFF_7476_PINS: PinDef[] = [
+  { number: 1, name: '1CLR', type: 'input' },
+  { number: 2, name: '1CLK', type: 'input' },
+  { number: 3, name: '1Q', type: 'output' },
+  { number: 4, name: '1Qbar', type: 'output' },
+  { number: 5, name: '1J', type: 'input' },
+  { number: 6, name: '1K', type: 'input' },
+  { number: 7, name: 'GND', type: 'power' },
+  { number: 8, name: '2Qbar', type: 'output' },
+  { number: 9, name: '2Q', type: 'output' },
+  { number: 10, name: '2K', type: 'input' },
+  { number: 11, name: '2J', type: 'input' },
+  { number: 12, name: '2CLK', type: 'input' },
+  { number: 13, name: '2PRE', type: 'input' },
+  { number: 14, name: 'VCC', type: 'power' },
+];
+
+// 74112 Dual JK Flip-Flop pinout (negative-edge triggered, preset & clear):
+// Note: J/K swapped vs 7476 on pins 5-6
+// 1 1CLR, 2 1CLK, 3 1Q, 4 1Qbar, 5 1K, 6 1J, 7 GND,
+// 8 2Qbar, 9 2Q, 10 2K, 11 2J, 12 2CLK, 13 2PRE, 14 VCC
+const JKFF_74112_PINS: PinDef[] = [
+  { number: 1, name: '1CLR', type: 'input' },
+  { number: 2, name: '1CLK', type: 'input' },
+  { number: 3, name: '1Q', type: 'output' },
+  { number: 4, name: '1Qbar', type: 'output' },
+  { number: 5, name: '1K', type: 'input' },
+  { number: 6, name: '1J', type: 'input' },
+  { number: 7, name: 'GND', type: 'power' },
+  { number: 8, name: '2Qbar', type: 'output' },
+  { number: 9, name: '2Q', type: 'output' },
+  { number: 10, name: '2K', type: 'input' },
+  { number: 11, name: '2J', type: 'input' },
+  { number: 12, name: '2CLK', type: 'input' },
+  { number: 13, name: '2PRE', type: 'input' },
+  { number: 14, name: 'VCC', type: 'power' },
+];
+
+// Single JK flip-flop evaluation (negative-edge triggered)
+// J,K inputs sampled on falling edge of CLK (HIGH→LOW)
+// PRE/CLR active-low asynchronous overrides
+function evalSingleJK(
+  key: 'ff1' | 'ff2',
+  j: BitLevel,
+  k: BitLevel,
+  clk: BitLevel,
+  preLow: boolean,
+  clrLow: boolean,
+  state: ICState,
+  ready: boolean,
+): { q: BitLevel; qbar: BitLevel } {
+  const qKey = `${key}_q`;
+  const clkKey = `${key}_prevClk`;
+
+  let q = (state[qKey] as BitLevel | undefined) ?? 'LOW';
+  const prevClk = (state[clkKey] as BitLevel | undefined) ?? clk;
+
+  let qbar: BitLevel;
+  if (preLow && clrLow) {
+    q = 'HIGH';
+    qbar = 'HIGH';
+  } else if (preLow) {
+    q = 'HIGH';
+    qbar = 'LOW';
+  } else if (clrLow) {
+    q = 'LOW';
+    qbar = 'HIGH';
+  } else {
+    const jHigh = j === 'HIGH';
+    const kHigh = k === 'HIGH';
+    // Negative-edge triggered: falling edge of CLK
+    const fallingEdge = prevClk === 'HIGH' && clk === 'LOW';
+    if (ready && fallingEdge) {
+      if (!jHigh && !kHigh) {
+        // Hold: no change
+      } else if (!jHigh && kHigh) {
+        q = 'LOW'; // Reset
+      } else if (jHigh && !kHigh) {
+        q = 'HIGH'; // Set
+      } else {
+        // Toggle
+        q = q === 'HIGH' ? 'LOW' : 'HIGH';
+      }
+    }
+    qbar = q === 'HIGH' ? 'LOW' : 'HIGH';
+  }
+
+  state[qKey] = q;
+  state[clkKey] = clk;
+  return { q, qbar };
+}
+
 // 7490 Decade Counter pinout:
 // 1 CKB, 2 R0(1), 3 R0(2), 4 NC, 5 Vcc, 6 R9(1), 7 R9(2),
 // 8 QC, 9 QB, 10 GND, 11 QD, 12 QA, 13 NC, 14 CKA
@@ -408,6 +503,89 @@ export const IC_DEFINITIONS: Record<string, ICDefinition> = {
     gndPin: 10,
     pins: DECADE_7490_PINS,
     evaluate: eval7490,
+  },
+  '7476': {
+    id: '7476',
+    name: 'Dual JK Flip-Flop',
+    pinCount: 14,
+    vccPin: 14,
+    gndPin: 7,
+    pins: JKFF_7476_PINS,
+    evaluate: (inputs, state = {}) => {
+      const ready = Boolean(state._ready);
+      // ff1: CLR on pin 1 (active low), no PRE
+      const ff1 = evalSingleJK(
+        'ff1',
+        bit(isHigh(inputs[5])), // 1J
+        bit(isHigh(inputs[6])), // 1K
+        bit(isHigh(inputs[2])), // 1CLK
+        false,                  // no PRE on ff1
+        !isHigh(inputs[1]),     // 1CLR active low
+        state,
+        ready,
+      );
+      // ff2: PRE on pin 13 (active low), no CLR
+      const ff2 = evalSingleJK(
+        'ff2',
+        bit(isHigh(inputs[11])), // 2J
+        bit(isHigh(inputs[10])), // 2K
+        bit(isHigh(inputs[12])), // 2CLK
+        !isHigh(inputs[13]),     // 2PRE active low
+        false,                   // no CLR on ff2
+        state,
+        ready,
+      );
+      if (!state._deferReady) {
+        state._ready = true;
+      }
+      return {
+        3: ff1.q,
+        4: ff1.qbar,
+        9: ff2.q,
+        8: ff2.qbar,
+      };
+    },
+  },
+  '74112': {
+    id: '74112',
+    name: 'Dual JK Flip-Flop',
+    pinCount: 14,
+    vccPin: 14,
+    gndPin: 7,
+    pins: JKFF_74112_PINS,
+    evaluate: (inputs, state = {}) => {
+      const ready = Boolean(state._ready);
+      // 74112: pin 5 = 1K, pin 6 = 1J (swapped vs 7476)
+      const ff1 = evalSingleJK(
+        'ff1',
+        bit(isHigh(inputs[6])), // 1J on pin 6
+        bit(isHigh(inputs[5])), // 1K on pin 5
+        bit(isHigh(inputs[2])), // 1CLK
+        false,                  // no PRE on ff1
+        !isHigh(inputs[1]),     // 1CLR active low
+        state,
+        ready,
+      );
+      const ff2 = evalSingleJK(
+        'ff2',
+        bit(isHigh(inputs[11])), // 2J on pin 11
+        bit(isHigh(inputs[10])), // 2K on pin 10
+        bit(isHigh(inputs[12])), // 2CLK
+        !isHigh(inputs[13]),     // 2PRE active low
+        false,                   // no CLR on ff2
+        state,
+        ready,
+      );
+      if (!state._deferReady) {
+        state._ready = true;
+      }
+      return {
+        3: ff1.q,
+        4: ff1.qbar,
+        9: ff2.q,
+        8: ff2.qbar,
+      };
+    },
   },
   '7447': {
     id: '7447',

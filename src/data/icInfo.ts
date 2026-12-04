@@ -13,7 +13,7 @@ export interface IcFunctionTable {
 }
 
 export interface IcDiagram {
-  kind: 'quad-gate' | 'dff' | 'decade-counter';
+  kind: 'quad-gate' | 'dff' | 'decade-counter' | 'jkff';
   gate?: 'NAND' | 'NOR' | 'NOT' | 'AND' | 'OR' | 'XOR';
 }
 
@@ -192,6 +192,59 @@ export const IC_INFO: Record<string, IcInfo> = {
       'Pin 5 = VCC, Pin 10 = GND.',
     ],
     diagram: { kind: 'decade-counter' },
+  }),
+  '7476': fromDef('7476', {
+    title: '7476 Dual JK Flip-Flop',
+    description: 'Dual negative-edge-triggered JK flip-flop with preset and clear. J=K=1 toggles on the falling clock edge. Tie J and K together to make a T flip-flop.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['PRE', 'CLR', 'CLK', 'J', 'K', 'Q', 'Q̄'],
+      rows: [
+        ['LOW', 'LOW', '–', '–', '–', 'HIGH', 'HIGH'],
+        ['LOW', 'HIGH', '–', '–', '–', 'HIGH', 'LOW'],
+        ['HIGH', 'LOW', '–', '–', '–', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', '↓', 'LOW', 'LOW', 'Q₀', 'Q̄₀'],
+        ['HIGH', 'HIGH', '↓', 'LOW', 'HIGH', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', '↓', 'HIGH', 'LOW', 'HIGH', 'LOW'],
+        ['HIGH', 'HIGH', '↓', 'HIGH', 'HIGH', 'toggle', 'toggle'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Negative-edge triggered: J,K sampled on falling edge of CLK (HIGH→LOW).',
+      'PRE (pin 13) and CLR (pin 1) are active-low and asynchronous.',
+      'T flip-flop: tie J and K together as the T input; toggles on each falling clock edge.',
+      'ff1: CLR=pin1, CLK=pin2, J=pin5, K=pin6, Q=pin3, Q̄=pin4.',
+      'ff2: PRE=pin13, CLK=pin12, J=pin11, K=pin10, Q=pin9, Q̄=pin8.',
+    ],
+    diagram: { kind: 'jkff' },
+  }),
+  '74112': fromDef('74112', {
+    title: '74112 Dual JK Flip-Flop',
+    description: 'Dual negative-edge-triggered JK flip-flop with preset and clear. Pinout differs from 7476: J/K swapped on pins 5-6. Tie J and K together to make a T flip-flop.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['PRE', 'CLR', 'CLK', 'J', 'K', 'Q', 'Q̄'],
+      rows: [
+        ['LOW', 'LOW', '–', '–', '–', 'HIGH', 'HIGH'],
+        ['LOW', 'HIGH', '–', '–', '–', 'HIGH', 'LOW'],
+        ['HIGH', 'LOW', '–', '–', '–', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', '↓', 'LOW', 'LOW', 'Q₀', 'Q̄₀'],
+        ['HIGH', 'HIGH', '↓', 'LOW', 'HIGH', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', '↓', 'HIGH', 'LOW', 'HIGH', 'LOW'],
+        ['HIGH', 'HIGH', '↓', 'HIGH', 'HIGH', 'toggle', 'toggle'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Negative-edge triggered: J,K sampled on falling edge of CLK (HIGH→LOW).',
+      'PRE (pin 13) and CLR (pin 1) are active-low and asynchronous.',
+      'Pinout note: 1K=pin5, 1J=pin6, 2K=pin10, 2J=pin11 (differs from 7476).',
+      'T flip-flop: tie J and K together as the T input; toggles on each falling clock edge.',
+      'ff1: CLR=pin1, CLK=pin2, J=pin6, K=pin5, Q=pin3, Q̄=pin4.',
+      'ff2: PRE=pin13, CLK=pin12, J=pin11, K=pin10, Q=pin9, Q̄=pin8.',
+    ],
+    diagram: { kind: 'jkff' },
   }),
   '7447': fromDef('7447', {
     title: '7447 BCD to 7-Segment Decoder',
