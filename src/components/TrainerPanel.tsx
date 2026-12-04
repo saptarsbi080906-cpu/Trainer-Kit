@@ -24,6 +24,12 @@ interface TrainerPanelProps {
 
 const SWITCH_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+function levelFill(level: LogicLevel): string {
+  if (level === 'HIGH') return '#10b981';
+  if (level === 'LOW') return '#334155';
+  return '#0f172a';
+}
+
 export function TrainerPanel({
   powerOn,
   switches,
@@ -43,12 +49,12 @@ export function TrainerPanel({
   onStepClock,
   onTerminalClick,
 }: TrainerPanelProps) {
-  const renderTerminal = (id: NodeId, accent: string, title: string) => {
+  const renderTerminal = (id: NodeId, title: string) => {
     const pos = TERMINAL_POS[id];
     const isStart = wireStart === id;
     const level = getNodeLevel(id);
-    const fill =
-      level === 'HIGH' ? '#22c55e' : level === 'LOW' ? '#334155' : '#0f172a';
+    const fill = levelFill(level);
+    const stroke = isStart ? '#f59e0b' : '#475569';
 
     return (
       <g
@@ -61,15 +67,8 @@ export function TrainerPanel({
         }}
       >
         <title>{title}</title>
-        <circle
-          cx={pos.x}
-          cy={pos.y}
-          r={7.5}
-          fill={fill}
-          stroke={isStart ? '#facc15' : accent}
-          strokeWidth={isStart ? 3 : 2}
-        />
-        <circle cx={pos.x} cy={pos.y} r={2.8} fill="#020617" />
+        <circle cx={pos.x} cy={pos.y} r={7} fill={fill} stroke={stroke} strokeWidth={isStart ? 2 : 1} />
+        <circle cx={pos.x} cy={pos.y} r={2.5} fill="#020617" />
       </g>
     );
   };
@@ -83,15 +82,15 @@ export function TrainerPanel({
         width={315}
         height={595}
         rx={16}
-        fill="#1e293b"
-        stroke="#475569"
+        fill="#0f172a"
+        stroke="#334155"
         strokeWidth={2}
       />
 
       {/* Power Supply section */}
-      <rect x={26} y={20} width={300} height={65} rx={8} fill="#0f172a" stroke="#334155" />
-      <text x={36} y={36} fill="#94a3b8" fontSize={10.5} fontWeight={700}>
-        POWER SUPPLY
+      <rect x={26} y={20} width={300} height={65} rx={8} fill="#020617" stroke="#334155" />
+      <text x={36} y={35} fill="#94a3b8" fontSize={10} fontWeight="600" fontFamily="monospace">
+        Power supply
       </text>
 
       <g
@@ -104,42 +103,42 @@ export function TrainerPanel({
       >
         <rect
           x={38}
-          y={44}
-          width={66}
-          height={24}
-          rx={6}
-          fill={powerOn ? '#166534' : '#334155'}
-          stroke={powerOn ? '#22c55e' : '#64748b'}
+          y={43}
+          width={64}
+          height={20}
+          rx={5}
+          fill={powerOn ? '#10b981' : '#334155'}
+          stroke={powerOn ? '#10b981' : '#475569'}
           strokeWidth={1.5}
         />
-        <circle cx={powerOn ? 85 : 55} cy={56} r={8} fill={powerOn ? '#4ade80' : '#94a3b8'} />
-        <text x={118} y={60} fill={powerOn ? '#4ade80' : '#94a3b8'} fontSize={12.5} fontWeight={700}>
-          {powerOn ? 'ON' : 'OFF'}
+        <circle cx={powerOn ? 83 : 53} cy={53} r={6} fill={powerOn ? '#34d399' : '#94a3b8'} />
+        <text x={116} y={57} fill={powerOn ? '#34d399' : '#94a3b8'} fontSize={11} fontWeight="600">
+          {powerOn ? 'On' : 'Off'}
         </text>
       </g>
 
-      <text x={250} y={44} fill="#f87171" fontSize={12.5} fontWeight={700}>
+      <text x={250} y={43} fill="#10b981" fontSize={11} fontWeight="600" fontFamily="monospace">
         +5V
       </text>
-      {renderTerminal('term:vcc', '#ef4444', '+5V Supply')}
+      {renderTerminal('term:vcc', '+5V supply')}
 
-      <text x={248} y={72} fill="#60a5fa" fontSize={12.5} fontWeight={700}>
+      <text x={248} y={70} fill="#06b6d4" fontSize={11} fontWeight="600" fontFamily="monospace">
         GND
       </text>
-      {renderTerminal('term:gnd', '#3b82f6', 'Ground (0V)')}
+      {renderTerminal('term:gnd', 'Ground (0V)')}
 
       {/* Logic Switches section */}
-      <rect x={26} y={87} width={300} height={145} rx={6} fill="#0f172a" stroke="#334155" />
-      <text x={36} y={100} fill="#94a3b8" fontSize={10.5} fontWeight={700}>
-        LOGIC SWITCHES
+      <rect x={26} y={87} width={300} height={145} rx={6} fill="#020617" stroke="#334155" />
+      <text x={36} y={98} fill="#94a3b8" fontSize={10} fontWeight="600" fontFamily="monospace">
+        Logic switches
       </text>
 
       {switches.map((isHigh, i) => {
-        const y = 114 + i * 20;
+        const y = 112 + i * 20;
         const id = `term:sw:${i}`;
         return (
           <g key={id}>
-            <text x={75} y={y + 4} fill="#e2e8f0" fontSize={12.5} fontWeight={700}>
+            <text x={75} y={y + 4} fill="#cbd5e1" fontSize={11} fontWeight="600" fontFamily="monospace">
               {SWITCH_NAMES[i]}
             </text>
             <g
@@ -156,34 +155,35 @@ export function TrainerPanel({
                 width={95}
                 height={18}
                 rx={4}
-                fill={isHigh ? '#15803d' : '#1e293b'}
-                stroke={isHigh ? '#4ade80' : '#475569'}
+                fill={isHigh ? '#064e3b' : '#0f172a'}
+                stroke={isHigh ? '#10b981' : '#475569'}
               />
               <text
                 x={170}
                 y={y + 5.5}
                 textAnchor="middle"
                 fill={isHigh ? '#dcfce7' : '#94a3b8'}
-                fontSize={12.5}
-                fontWeight={700}
+                fontSize={11}
+                fontWeight="600"
+                fontFamily="monospace"
               >
-                {isHigh ? '1 (HIGH)' : '0 (LOW)'}
+                {isHigh ? '1' : '0'}
               </text>
             </g>
-            {renderTerminal(id, '#94a3b8', `Switch ${SWITCH_NAMES[i]} Output`)}
+            {renderTerminal(id, `Switch ${SWITCH_NAMES[i]} output`)}
           </g>
         );
       })}
 
       {/* Pulse Switches section */}
-      <rect x={26} y={234} width={300} height={110} rx={6} fill="#0f172a" stroke="#334155" />
-      <text x={36} y={247} fill="#94a3b8" fontSize={11.5} fontWeight={700}>
-        PULSE SWITCHES (DEBOUNCED)
+      <rect x={26} y={234} width={300} height={110} rx={6} fill="#020617" stroke="#334155" />
+      <text x={36} y={245} fill="#94a3b8" fontSize={10} fontWeight="600" fontFamily="monospace">
+        Pulse switches
       </text>
 
       {pulses.map((pressed, i) => {
-        const qY = 264 + i * 44;
-        const qbY = 284 + i * 44;
+        const qY = 262 + i * 44;
+        const qbY = 282 + i * 44;
         const qId = `term:pulse:${i}:q`;
         const qbId = `term:pulse:${i}:qb`;
         return (
@@ -206,50 +206,50 @@ export function TrainerPanel({
                 x={36}
                 y={qY - 7}
                 width={138}
-                height={34}
+                height={32}
                 rx={6}
-                fill={pressed ? '#0369a1' : '#1e293b'}
-                stroke={pressed ? '#38bdf8' : '#475569'}
+                fill={pressed ? '#0369a1' : '#0f172a'}
+                stroke={pressed ? '#06b6d4' : '#475569'}
                 strokeWidth={1.5}
               />
-              <circle cx={52} cy={qY + 10} r={6} fill={pressed ? '#38bdf8' : '#64748b'} />
-              <text x={106} y={qY + 15} textAnchor="middle" fill="#e2e8f0" fontSize={12.5} fontWeight={700}>
-                {`PULSE ${i + 1}`}
+              <circle cx={52} cy={qY + 9} r={5} fill={pressed ? '#22d3ee' : '#64748b'} />
+              <text x={106} y={qY + 14} textAnchor="middle" fill="#e2e8f0" fontSize={11} fontWeight="600" fontFamily="monospace">
+                Pulse {i + 1}
               </text>
             </g>
-            <text x={260} y={qY + 3} textAnchor="end" fill="#cbd5e1" fontSize={12.5} fontWeight={700}>
+            <text x={260} y={qY + 2} textAnchor="end" fill="#cbd5e1" fontSize={11} fontWeight="600" fontFamily="monospace">
               Q
             </text>
-            {renderTerminal(qId, '#38bdf8', `Pulse ${i + 1} Q`)}
-            <text x={260} y={qbY + 3} textAnchor="end" fill="#cbd5e1" fontSize={13.5} fontWeight={700}>
+            {renderTerminal(qId, `Pulse ${i + 1} Q`)}
+            <text x={260} y={qbY + 2} textAnchor="end" fill="#cbd5e1" fontSize={11} fontWeight="600" fontFamily="monospace">
               Q̄
             </text>
-            {renderTerminal(qbId, '#94a3b8', `Pulse ${i + 1} Q-bar`)}
+            {renderTerminal(qbId, `Pulse ${i + 1} Q-bar`)}
           </g>
         );
       })}
 
       {/* Clock Generator section */}
-      <rect x={26} y={345} width={300} height={109} rx={6} fill="#0f172a" stroke="#334155" />
-      <text x={36} y={361} fill="#94a3b8" fontSize={12.5} fontWeight={700}>
-        CLOCK GENERATOR
+      <rect x={26} y={345} width={300} height={109} rx={6} fill="#020617" stroke="#334155" />
+      <text x={36} y={356} fill="#94a3b8" fontSize={10} fontWeight="600" fontFamily="monospace">
+        Clock generator
       </text>
 
       <circle
         cx={44}
-        cy={374}
-        r={5}
-        fill={powerOn && clockHigh ? '#22c55e' : '#334155'}
-        stroke="#64748b"
+        cy={372}
+        r={4}
+        fill={powerOn && clockHigh ? '#10b981' : '#334155'}
+        stroke="#475569"
         strokeWidth={1}
       />
-      <text x={56} y={378} fill="#e2e8f0" fontSize={12.5} fontWeight={700}>
-        {`${clockHz >= 1000 ? '1 kHz' : `${clockHz} Hz`}${clockRunning ? ' · RUN' : ''}`}
+      <text x={56} y={376} fill="#e2e8f0" fontSize={11} fontWeight="600" fontFamily="monospace">
+        {`${clockHz >= 1000 ? '1 kHz' : `${clockHz} Hz`}${clockRunning ? ' · run' : ''}`}
       </text>
-      <text x={260} y={376} textAnchor="end" fill="#38bdf8" fontSize={12.5} fontWeight={700}>
-        CLK
+      <text x={260} y={374} textAnchor="end" fill="#06b6d4" fontSize={11} fontWeight="600" fontFamily="monospace">
+        Clk
       </text>
-      {renderTerminal('term:clk', '#38bdf8', 'Clock Output')}
+      {renderTerminal('term:clk', 'Clock output')}
 
       {/* Frequency selector */}
       {CLOCK_FREQUENCIES.map((hz, i) => {
@@ -267,22 +267,23 @@ export function TrainerPanel({
           >
             <rect
               x={bx}
-              y={390}
+              y={388}
               width={52}
-              height={20}
+              height={18}
               rx={4}
-              fill={selected ? '#0284c7' : '#1e293b'}
-              stroke={selected ? '#38bdf8' : '#475569'}
+              fill={selected ? '#06b6d4' : '#0f172a'}
+              stroke={selected ? '#06b6d4' : '#475569'}
             />
             <text
               x={bx + 26}
-              y={403}
+              y={401}
               textAnchor="middle"
-              fill={selected ? '#f0f9ff' : '#94a3b8'}
-              fontSize={12.5}
-              fontWeight={700}
+              fill={selected ? '#020617' : '#94a3b8'}
+              fontSize={10}
+              fontWeight="600"
+              fontFamily="monospace"
             >
-              {hz >= 1000 ? '1kHz' : `${hz}Hz`}
+              {hz >= 1000 ? '1 kHz' : `${hz} Hz`}
             </text>
           </g>
         );
@@ -299,14 +300,14 @@ export function TrainerPanel({
       >
         <rect
           x={56}
-          y={418}
+          y={416}
           width={88}
-          height={24}
+          height={22}
           rx={5}
-          fill={clockRunning ? '#991b1b' : '#166534'}
-          stroke={clockRunning ? '#f87171' : '#4ade80'}
+          fill={clockRunning ? '#7f1d1d' : '#064e3b'}
+          stroke={clockRunning ? '#f87171' : '#10b981'}
         />
-        <text x={95} y={435} textAnchor="middle" fill="#f8fafc" fontSize={12.5} fontWeight={700}>
+        <text x={95} y={432} textAnchor="middle" fill="#f8fafc" fontSize={11} fontWeight="600" fontFamily="monospace">
           {clockRunning ? 'Stop' : 'Start'}
         </text>
       </g>
@@ -321,47 +322,44 @@ export function TrainerPanel({
       >
         <rect
           x={160}
-          y={418}
+          y={416}
           width={86}
-          height={24}
+          height={22}
           rx={5}
-          fill="#1e293b"
-          stroke="#38bdf8"
+          fill="#0f172a"
+          stroke="#06b6d4"
         />
-        <text x={200} y={435} textAnchor="middle" fill="#e0f2fe" fontSize={12.5} fontWeight={700}>
-          Single Step
+        <text x={200} y={432} textAnchor="middle" fill="#e0f2fe" fontSize={11} fontWeight="600" fontFamily="monospace">
+          Single step
         </text>
       </g>
 
       {/* LEDs section */}
-      <rect x={26} y={455} width={300} height={148} rx={6} fill="#0f172a" stroke="#334155" />
-      <text x={36} y={472} fill="#94a3b8" fontSize={12.5} fontWeight={700}>
-        LOGIC LEDS
+      <rect x={26} y={455} width={300} height={148} rx={6} fill="#020617" stroke="#334155" />
+      <text x={36} y={466} fill="#94a3b8" fontSize={10} fontWeight="600" fontFamily="monospace">
+        Logic LEDs
       </text>
 
       {ledStates.map((lit, i) => {
-        const y = 486 + i * 20;
+        const y = 478 + i * 20;
         const id = `term:led:${i}`;
         return (
           <g key={id} data-testid={`led-${i}`}>
-            <text x={86} y={y + 4} fill="#e2e8f0" fontSize={12.5} fontWeight={700}>
+            <text x={86} y={y + 4} fill="#cbd5e1" fontSize={11} fontWeight="600" fontFamily="monospace">
               LED {i + 1}
             </text>
             <circle
               cx={192}
               cy={y}
-              r={8}
-              fill={lit ? '#ef4444' : '#3f1d1d'}
-              stroke={lit ? '#fca5a5' : '#64748b'}
+              r={7}
+              fill={lit ? '#dc2626' : '#1f2937'}
+              stroke={lit ? '#fca5a5' : '#475569'}
               strokeWidth={1.5}
             />
-            {lit && (
-              <circle cx={192} cy={y} r={12} fill="#ef4444" opacity={0.28} pointerEvents="none" />
-            )}
-            <text x={232} y={y + 4} fill={lit ? '#fca5a5' : '#64748b'} fontSize={12.5} fontWeight={600}>
-              {lit ? 'ON' : 'OFF'}
+            <text x={232} y={y + 4} fill={lit ? '#fca5a5' : '#64748b'} fontSize={11} fontWeight="600" fontFamily="monospace">
+              {lit ? 'On' : 'Off'}
             </text>
-            {renderTerminal(id, '#94a3b8', `LED ${i + 1} Input`)}
+            {renderTerminal(id, `LED ${i + 1} input`)}
           </g>
         );
       })}

@@ -38,6 +38,13 @@ const WIRE_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
 type Switches = [boolean, boolean, boolean, boolean, boolean, boolean];
 const initialSwitches = (): Switches => [false, false, false, false, false, false];
 
+const MAX_HISTORY = 50;
+
+interface HistoryEntry {
+  ics: PlacedIC[];
+  wires: Wire[];
+}
+
 interface SimContextState {
   powerOn: boolean;
   switches: Switches;
@@ -138,6 +145,15 @@ export function App() {
   const [draggedIcType, setDraggedIcType] = useState<string | null>(null);
   const [draggingIcId, setDraggingIcId] = useState<string | null>(null);
 
+  const [history, setHistory] = useState<HistoryEntry[]>([{ ics: saved.ics, wires: saved.wires }]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const historyRef = useRef<{ entries: HistoryEntry[]; index: number }>({
+    entries: [{ ics: saved.ics, wires: saved.wires }],
+    index: 0,
+  });
+  const dragStartRef = useRef<{ icId: string; startCol: number } | null>(null);
+  const importRef = useRef<HTMLInputElement | null>(null);
+
   const ctxRef = useRef<SimContextState>({
     powerOn: true,
     switches: initialSwitches(),
@@ -221,6 +237,49 @@ export function App() {
   const getTimingData = (instanceId: string) => {
     return timingRef.current.get(instanceId) ?? null;
   };
+
+  // --- Undo / Redo command stack ---
+  const pushHistory = useCallback((nextIcs: PlacedIC[], nextWires: Wire[]) => {
+    const current = historyRef.current;
+    const truncated = current.entries.slice(0, current.index + 1);
+    const next = [...truncated, { ics: nextIcs, wires: nextWires }];
+    const capped = next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+    historyRef.current = { entries: capped, index: capped.length - 1 };
+    setHistory(capped);
+    setHistoryIndex(capped.length - 1);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    const current = historyRef.current;
+    if (current.index <= 0) return;
+    const nextIndex = current.index - 1;
+    const entry = current.entries[nextIndex];
+    historyRef.current = { ...current, index: nextIndex };
+    setHistoryIndex(nextIndex);
+    ctxRef.current.ics = entry.ics;
+    ctxRef.current.wires = entry.wires;
+    setIcs(entry.ics);
+    setWires(entry.wires);
+    setWireStart(null);
+    setSelectedWire(null);
+    commitSimulation();
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    const current = historyRef.current;
+    if (current.index >= current.entries.length - 1) return;
+    const nextIndex = current.index + 1;
+    const entry = current.entries[nextIndex];
+    historyRef.current = { ...current, index: nextIndex };
+    setHistoryIndex(nextIndex);
+    ctxRef.current.ics = entry.ics;
+    ctxRef.current.wires = entry.wires;
+    setIcs(entry.ics);
+    setWires(entry.wires);
+    setWireStart(null);
+    setSelectedWire(null);
+    commitSimulation();
+  }, []);
 
   useEffect(() => {
     const driver = createClockDriver(1, (high) => {
@@ -448,6 +507,7 @@ export function App() {
     ctxRef.current.wires = nextWires;
     setWires(nextWires);
     setWireStart(null);
+    pushHistory(ctxRef.current.ics, ctxRef.current.wires);
     commitSimulation();
   };
 
@@ -457,6 +517,7 @@ export function App() {
     setWires(nextWires);
     setSelectedWire((s) => (s === wireId ? null : s));
     setHoveredWire((h) => (h === wireId ? null : h));
+    pushHistory(ctxRef.current.ics, ctxRef.current.wires);
     commitSimulation();
   };
 
@@ -474,6 +535,102 @@ export function App() {
 
   const handleResetBend = (wireId: string) => {
     setWireBend(wireId, 0, 0);
+    pushHistory(ctxRef.current.ics, ctxRef.current.wires);
+  };
+
+  const handleWireBendDragEnd = () => {
+    pushHistory(ctxRef.current.ics, ctxRef.current.wires);
+  };
+
+  // --- Circuit Export / Import (JSON) ---
+  const handleExportCircuit = () => {
+    const data = JSON.stringify({ ics, wires }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `logic-circuit-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = (e.target?.result as string) ?? '';
+        const parsed = JSON.parse(text);
+
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+
+        const incomingIcs = parsed.ics;
+        const incomingWires = parsed.wires;
+
+        if (!Array.isArray(incomingIcs) || !Array.isArray(incomingWires)) {
+          throw new Error('Missing ics or wires array');
+        }
+
+        for (const ic of incomingIcs) {
+          if (
+            !ic ||
+            typeof ic.id !== 'string' ||
+            typeof ic.type !== 'string' ||
+            typeof ic.startCol !== 'number'
+          ) {
+            throw new Error('Invalid IC entry');
+          }
+          if (!(ic.type in IC_DEFINITIONS)) {
+            throw new Error(`Unknown IC type: ${ic.type}`);
+          }
+        }
+
+        for (const w of incomingWires) {
+          if (
+            !w ||
+            typeof w.id !== 'string' ||
+            typeof w.from !== 'string' ||
+            typeof w.to !== 'string' ||
+            typeof w.color !== 'string'
+          ) {
+            throw new Error('Invalid wire entry');
+          }
+        }
+
+        setWireStart(null);
+        setSelectedWire(null);
+
+        ctxRef.current.ics = incomingIcs;
+        ctxRef.current.wires = incomingWires;
+        setIcs(incomingIcs);
+        setWires(incomingWires);
+
+        // Avoid ID collisions with imported entries
+        nextIdRef.current = nextIdAfter({ ics: incomingIcs, wires: incomingWires });
+
+        pushHistory(incomingIcs, incomingWires);
+        commitSimulation();
+      } catch (err) {
+        window.alert(err instanceof Error ? err.message : 'Failed to import circuit');
+      }
+    };
+    reader.onerror = () => {
+      window.alert('Failed to read file');
+    };
+    reader.readAsText(file);
+  };
+
+  const handleImportClick = () => {
+    if (importRef.current) {
+      importRef.current.value = '';
+    }
+    importRef.current?.click();
+  };
+
+  const handleImportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleImportFile(file);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -482,6 +639,16 @@ export function App() {
       setSelectedWire(null);
       setInfoIcId(null);
       setInfoIcInstanceId(null);
+      return;
+    }
+    if (e.key === 'z' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleUndo();
+      return;
+    }
+    if (e.key === 'y' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleRedo();
       return;
     }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selectedWire) {
@@ -508,9 +675,14 @@ export function App() {
   };
 
   const handleSvgPointerUp = () => {
-    if (draggingIcId) {
-      setDraggingIcId(null);
+    if (draggingIcId && dragStartRef.current) {
+      const ic = ctxRef.current.ics.find((i) => i.id === draggingIcId);
+      if (ic && ic.startCol !== dragStartRef.current.startCol) {
+        pushHistory(ctxRef.current.ics, ctxRef.current.wires);
+      }
+      dragStartRef.current = null;
     }
+    setDraggingIcId(null);
   };
 
   const handleDropNewIc = (e: React.DragEvent<SVGSVGElement>) => {
@@ -526,6 +698,7 @@ export function App() {
     const nextIcs = [...ctxRef.current.ics, { id, type: icType, startCol }];
     ctxRef.current.ics = nextIcs;
     setIcs(nextIcs);
+    pushHistory(ctxRef.current.ics, ctxRef.current.wires);
     commitSimulation();
   };
 
@@ -535,6 +708,7 @@ export function App() {
     timingRef.current.delete(id);
     ctxRef.current.ics = nextIcs;
     setIcs(nextIcs);
+    pushHistory(ctxRef.current.ics, ctxRef.current.wires);
     commitSimulation();
   };
 
@@ -552,6 +726,7 @@ export function App() {
     setWires([]);
     setWireStart(null);
     setSelectedWire(null);
+    pushHistory([], []);
     commitSimulation();
   };
 
@@ -583,39 +758,35 @@ export function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Bar */}
-      <header className="border-b border-slate-800 bg-slate-900/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <header className="border-b border-slate-800 bg-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-base font-bold tracking-tight text-slate-100">
+          <h1 className="text-sm font-semibold tracking-tight text-slate-100">
             Digital Logic Trainer
           </h1>
-          <span className="text-xs text-slate-400 hidden sm:inline">
-            74xx TTL Logic &amp; Sequential Simulator
+          <span className="text-xs text-slate-500 hidden sm:inline">
+            74xx TTL logic simulator
           </span>
         </div>
 
         {/* Wire Colors & Clear */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-slate-400 mr-1">Wire:</span>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-slate-500 shrink-0">Wire</span>
             {WIRE_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-label={`Wire color ${c}`}
                 onClick={() => setWireColor(c)}
-                className={`w-5 h-5 rounded-full border-2 transition-transform ${
-                  wireColor === c ? 'border-white scale-110' : 'border-slate-700'
+                className={`w-4 h-4 rounded-full border border-slate-700 transition-transform ${
+                  wireColor === c ? 'border-accent scale-110' : 'border-slate-700'
                 }`}
                 style={{ backgroundColor: c }}
               />
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={handleClearBoard}
-            className="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200"
-          >
+          <button type="button" onClick={handleClearBoard} className="btn-ctrl">
             Clear Board
           </button>
 
@@ -623,16 +794,62 @@ export function App() {
             type="button"
             onClick={() => setDimIcs((d) => !d)}
             aria-pressed={dimIcs}
-            className={`px-2.5 py-1 text-xs rounded border ${dimIcs ? 'bg-amber-900/50 border-amber-500 text-amber-200' : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'}`}
+            className={`btn-ctrl ${dimIcs ? 'border-accent text-accent' : ''}`}
           >
             Dim ICs
+          </button>
+
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={historyIndex === 0}
+            className="btn-ctrl"
+            title="Undo (Ctrl+Z)"
+          >
+            Undo
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={historyIndex >= history.length - 1}
+            className="btn-ctrl"
+            title="Redo (Ctrl+Y)"
+          >
+            Redo
+          </button>
+
+          <input
+            ref={importRef}
+            type="file"
+            accept=".json"
+            style={{ display: 'none' }}
+            onChange={handleImportChange}
+          />
+
+          <button
+            type="button"
+            onClick={handleExportCircuit}
+            className="btn-ctrl"
+            title="Export circuit to JSON"
+          >
+            Export
+          </button>
+
+          <button
+            type="button"
+            onClick={handleImportClick}
+            className="btn-ctrl"
+            title="Import circuit from JSON"
+          >
+            Import
           </button>
         </div>
       </header>
 
       {/* Main Workspace */}
       <main className="flex-1 flex flex-col lg:flex-row items-stretch gap-4 p-4 max-w-[1440px] w-full mx-auto">
-        <div className="flex-1 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-2xl min-w-0">
+        <div className="flex-1 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-2 min-w-0">
           <svg
             ref={svgRef}
             data-testid="trainer-svg"
@@ -686,7 +903,11 @@ export function App() {
                   powerOn={powerOn}
                   powered={Boolean(sim.icPowered[ic.id])}
                   floatingPins={sim.floatingPins[ic.id] ?? []}
-                  onPointerDownDrag={(id) => setDraggingIcId(id)}
+                  onPointerDownDrag={(id) => {
+                    const ic = ctxRef.current.ics.find((i) => i.id === id);
+                    if (ic) dragStartRef.current = { icId: id, startCol: ic.startCol };
+                    setDraggingIcId(id);
+                  }}
                   onDelete={handleDeleteIc}
                   onViewDatasheet={(instanceId, icType) => {
                     setInfoIcId(icType);
@@ -707,6 +928,7 @@ export function App() {
               hoveredWire={hoveredWire}
               onSelectWire={handleSelectWire}
               onWireBendDrag={setWireBend}
+              onWireBendDragEnd={handleWireBendDragEnd}
               onResetBend={handleResetBend}
               onHoverWire={setHoveredWire}
             />
@@ -741,9 +963,9 @@ export function App() {
       {/* Status Footer */}
       <footer className="border-t border-slate-800 bg-slate-900/60 px-4 py-2 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-3">
         <span>
-          Made by <strong className="text-slate-200">Saptarshi Sarkar</strong> · Drag an IC from the right library onto the center gap · Click two holes/terminals to wire · Click a wire to delete
+          Made by <strong className="text-slate-200">Saptarshi Sarkar</strong> · Drag an IC from the library onto the board · Click two holes to wire · Click a wire to delete
         </span>
-        <span className="font-mono">
+        <span className="font-mono text-slate-400">
           {ics.length === 0
             ? 'No IC placed'
             : ics

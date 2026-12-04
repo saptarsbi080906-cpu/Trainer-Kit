@@ -20,8 +20,8 @@ function isFloating(pin: number, floatingPins: number[] | undefined): boolean {
 
 function levelColor(level: LogicLevel, floating: boolean): string {
   if (floating) return '#f59e0b';
-  if (level === 'HIGH') return '#22c55e';
-  return '#94a3b8';
+  if (level === 'HIGH') return '#10b981';
+  return '#64748b';
 }
 
 function gateBody(x: number, y: number, w: number, h: number, gate: string) {
@@ -41,19 +41,19 @@ function gateBody(x: number, y: number, w: number, h: number, gate: string) {
               : `M ${x} ${y} L ${x + w * 0.5} ${y - h / 2} L ${x + w * 0.85} ${y} L ${x + w * 0.5} ${y + h / 2} Z`
         }
         fill="none"
-        stroke="#cbd5e1"
+        stroke="#64748b"
         strokeWidth="1.5"
       />
       {/* Inversion bubble */}
       {inv && (
-        <circle cx={x + w * 0.95} cy={y} r={5} fill="none" stroke="#cbd5e1" strokeWidth="1.5" />
+        <circle cx={x + w * 0.95} cy={y} r={5} fill="none" stroke="#64748b" strokeWidth="1.5" />
       )}
       {/* XOR extra curve */}
       {isXor && (
         <path
           d={`M ${x + w * 0.3} ${y - h / 2 + 4} A ${h / 2 - 4} ${h / 2 - 4} 0 0 1 ${x + w * 0.3} ${y + h / 2 - 4}`}
           fill="none"
-          stroke="#cbd5e1"
+          stroke="#64748b"
           strokeWidth="1.5"
         />
       )}
@@ -103,7 +103,7 @@ export function QuadGateDiagram({
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-300">
+      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
         <defs>
           <marker
             id="arrow"
@@ -113,7 +113,7 @@ export function QuadGateDiagram({
             refY="3.5"
             orient="auto"
           >
-            <polygon points="0 0, 8 3.5, 0 7" fill="#94a3b8" />
+            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
           </marker>
         </defs>
         {gates.map((g, gi) => {
@@ -160,7 +160,7 @@ export function QuadGateDiagram({
                 textAnchor="end"
                 fontSize="9"
                 fontFamily="monospace"
-                fill="#94a3b8"
+                fill="#64748b"
               >
                 A
               </text>
@@ -191,7 +191,7 @@ export function QuadGateDiagram({
                 textAnchor="end"
                 fontSize="9"
                 fontFamily="monospace"
-                fill="#94a3b8"
+                fill="#64748b"
               >
                 B
               </text>
@@ -220,7 +220,7 @@ export function QuadGateDiagram({
                 y={y + 14}
                 fontSize="9"
                 fontFamily="monospace"
-                fill="#94a3b8"
+                fill="#64748b"
               >
                 Y
               </text>
@@ -228,7 +228,7 @@ export function QuadGateDiagram({
           );
         })}
       </svg>
-      <p className="text-xs text-slate-400 text-center uppercase tracking-wide">
+      <p className="text-xs text-slate-500 text-center tracking-tight">
         {gate} gate symbols · pin numbers from IC pinout
       </p>
     </div>
@@ -266,7 +266,7 @@ function DffDiagram({
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-300">
+      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
         <defs>
           <marker
             id="arrow2"
@@ -276,7 +276,7 @@ function DffDiagram({
             refY="3.5"
             orient="auto"
           >
-            <polygon points="0 0, 8 3.5, 0 7" fill="#94a3b8" />
+            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
           </marker>
         </defs>
         <rect
@@ -285,7 +285,7 @@ function DffDiagram({
           width={bw}
           height={bh}
           rx={6}
-          fill="#0f172a"
+          fill="#020617"
           stroke="#475569"
           strokeWidth="2"
         />
@@ -364,7 +364,7 @@ function DffDiagram({
         </g>
         <path
           d={`M ${cx - bw / 2} ${cy + 26} L ${cx - bw / 2 + 10} ${cy + 36} L ${cx - bw / 2 + 10} ${cy + 16} Z`}
-          fill="#cbd5e1"
+          fill="#64748b"
         />
         <g>
           <line
@@ -524,7 +524,7 @@ function DecadeCounterDiagram({
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-300">
+      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
         <defs>
           <marker
             id="arrow3"
@@ -534,7 +534,7 @@ function DecadeCounterDiagram({
             refY="3.5"
             orient="auto"
           >
-            <polygon points="0 0, 8 3.5, 0 7" fill="#94a3b8" />
+            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
           </marker>
         </defs>
         <rect
@@ -543,11 +543,11 @@ function DecadeCounterDiagram({
           width={100}
           height={80}
           rx={6}
-          fill="#0f172a"
+          fill="#020617"
           stroke="#475569"
           strokeWidth="2"
         />
-        <text x={cx - 80} y={cy + 5} textAnchor="middle" fill="#cbd5e1" fontSize="10" fontFamily="monospace">
+        <text x={cx - 80} y={cy + 5} textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="monospace">
           ÷2
         </text>
         <line
@@ -601,11 +601,11 @@ function DecadeCounterDiagram({
           width={100}
           height={110}
           rx={6}
-          fill="#0f172a"
+          fill="#020617"
           stroke="#475569"
           strokeWidth="2"
         />
-        <text x={cx + 80} y={cy + 5} textAnchor="middle" fill="#cbd5e1" fontSize="10" fontFamily="monospace">
+        <text x={cx + 80} y={cy + 5} textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="monospace">
           ÷5
         </text>
         <line
@@ -719,7 +719,7 @@ function TimingTraces({ timing }: { timing: { signals: string[]; samples: Array<
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg width={width} height={height} className="text-slate-300">
+      <svg width={width} height={height} className="text-slate-500">
         <defs>
           <marker
             id="tarrow"
@@ -729,7 +729,7 @@ function TimingTraces({ timing }: { timing: { signals: string[]; samples: Array<
             refY="3.5"
             orient="auto"
           >
-            <polygon points="0 0, 8 3.5, 0 7" fill="#94a3b8" />
+            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
           </marker>
         </defs>
         {/* Signal labels */}
@@ -743,7 +743,7 @@ function TimingTraces({ timing }: { timing: { signals: string[]; samples: Array<
                 textAnchor="end"
                 fontSize="10"
                 fontFamily="monospace"
-                fill="#cbd5e1"
+                fill="#94a3b8"
                 fontWeight="600"
               >
                 {sig}
@@ -763,7 +763,7 @@ function TimingTraces({ timing }: { timing: { signals: string[]; samples: Array<
                 const x = xFor(i);
                 const isHigh = level === 'HIGH';
                 const y = isHigh ? laneY : laneBottom;
-                const color = level === 'HIGH' ? '#22c55e' : level === 'LOW' ? '#94a3b8' : '#f59e0b';
+                const color = level === 'HIGH' ? '#10b981' : level === 'LOW' ? '#64748b' : '#f59e0b';
                 return (
                   <rect
                     key={i}
@@ -801,7 +801,7 @@ function TimingTraces({ timing }: { timing: { signals: string[]; samples: Array<
           );
         })}
       </svg>
-      <p className="text-xs text-slate-400 text-center uppercase tracking-wide">
+      <p className="text-xs text-slate-500 text-center tracking-tight">
         Last {n} samples (newest → right)
       </p>
     </div>

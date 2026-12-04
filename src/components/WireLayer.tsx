@@ -12,6 +12,7 @@ interface WireLayerProps {
   hoveredWire: string | null;
   onSelectWire: (wireId: string | null) => void;
   onWireBendDrag: (wireId: string, dx: number, dy: number) => void;
+  onWireBendDragEnd: (wireId: string) => void;
   onResetBend: (wireId: string) => void;
   onHoverWire: (wireId: string | null) => void;
 }
@@ -59,6 +60,7 @@ export function WireLayer({
   hoveredWire,
   onSelectWire,
   onWireBendDrag,
+  onWireBendDragEnd,
   onResetBend,
   onHoverWire,
 }: WireLayerProps) {
@@ -104,48 +106,26 @@ export function WireLayer({
               </title>
             </path>
 
-            {/* Selection glow */}
-            {selected && (
-              <path
-                d={d}
-                fill="none"
-                stroke="#fbbf24"
-                strokeOpacity={0.35}
-                strokeWidth={11}
-                strokeLinecap="round"
-              />
-            )}
-
-            {/* Dark outline so the wire stays visible over anything */}
-            <path
-              d={d}
-              fill="none"
-              stroke="rgba(0,0,0,0.5)"
-              strokeWidth={6.5}
-              strokeLinecap="round"
-            />
-
-            {isContention && (
-              <path
-                d={d}
-                fill="none"
-                stroke="#ef4444"
-                strokeOpacity={0.75}
-                strokeWidth={6}
-                strokeDasharray="4 3"
-                strokeLinecap="round"
-              />
-            )}
-
             {/* The wire itself */}
             <path
               d={d}
               fill="none"
-              stroke={w.color}
-              strokeWidth={selected || hovered ? 5 : 4}
+              stroke={isContention ? '#dc2626' : w.color}
+              strokeWidth={selected || hovered ? 4 : 3}
               strokeLinecap="round"
-              style={{ filter: hovered && !selected ? 'brightness(1.15)' : 'none' }}
             />
+
+            {/* Selection halo */}
+            {selected && (
+              <path
+                d={d}
+                fill="none"
+                stroke="#06b6d4"
+                strokeOpacity={0.25}
+                strokeWidth={7}
+                strokeLinecap="round"
+              />
+            )}
 
             {/* End plugs */}
             <circle cx={a.x} cy={a.y} r={3} fill={w.color} stroke="#0f172a" strokeWidth={0.8} />
@@ -176,14 +156,15 @@ export function WireLayer({
                   if (e.currentTarget.hasPointerCapture(e.pointerId)) {
                     e.currentTarget.releasePointerCapture(e.pointerId);
                   }
+                  onWireBendDragEnd(w.id);
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
                   onResetBend(w.id);
                 }}
               >
-                <circle cx={handle.x} cy={handle.y} r={12} fill="transparent" />
-                <circle cx={handle.x} cy={handle.y} r={6} fill="#fbbf24" stroke="#0f172a" strokeWidth={1} />
+                <circle cx={handle.x} cy={handle.y} r={10} fill="transparent" />
+                <circle cx={handle.x} cy={handle.y} r={5} fill="#06b6d4" stroke="#020617" strokeWidth={1} />
               </g>
             )}
           </g>

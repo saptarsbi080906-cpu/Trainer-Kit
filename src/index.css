@@ -1,1 +1,48 @@
 @import "tailwindcss";
+
+@theme {
+  /* Design system: "Bench" — quiet slate chrome, one cyan accent */
+  --color-surface: #0f172a;
+  --color-surface-strong: #1e293b;
+  --color-border: #334155;
+  --color-accent: #06b6d4;
+  --color-accent-weak: #06b6d41a;
+
+  --logic-high: #10b981;
+  --logic-low: #64748b;
+  --logic-float: #f59e0b;
+  --logic-wire: #06b6d4;
+
+  --font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+/* Quiet base: no glow, no gradient, no emoji */
+html {
+  font-family: var(--font-body);
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  @apply bg-slate-950 text-slate-100 antialiased;
+}
+
+/* Control button: quiet, tactile */
+.btn-ctrl {
+  @apply inline-flex items-center justify-center px-3 py-1.5 rounded border border-slate-700 bg-slate-900 text-slate-200 text-xs font-medium transition-colors hover:bg-slate-800 hover:border-slate-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent active:bg-slate-800;
+}
+
+.btn-ctrl.active {
+  @apply bg-accent text-slate-950 border-accent;
+}
+
+/* Panel section heading */
+.panel-heading {
+  @apply text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 mb-2;
+}
+
+/* Value readout */
+.readout {
+  @apply font-mono text-xs text-slate-300;
+}

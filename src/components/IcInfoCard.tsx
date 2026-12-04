@@ -34,7 +34,7 @@ function DipPinout({ info }: { info: IcInfo }) {
         width="300"
         height="220"
         viewBox="0 0 300 220"
-        className="text-slate-300"
+        className="text-slate-500"
       >
         <rect
           x={bodyX}
@@ -42,7 +42,7 @@ function DipPinout({ info }: { info: IcInfo }) {
           width={bodyW}
           height={bodyH}
           rx={6}
-          fill="#0f172a"
+          fill="#020617"
           stroke="#475569"
           strokeWidth="2"
         />
@@ -52,7 +52,7 @@ function DipPinout({ info }: { info: IcInfo }) {
           stroke="#475569"
           strokeWidth="2"
         />
-        <circle cx={bodyX - pinLen} cy={endY} r={3} fill="#a1a1aa" />
+        <circle cx={bodyX - pinLen} cy={endY} r={3} fill="#94a3b8" />
 
         {Array.from({ length: half }, (_, i) => {
           const n = i + 1;
@@ -67,17 +67,17 @@ function DipPinout({ info }: { info: IcInfo }) {
                 y1={y}
                 x2={bodyX}
                 y2={y}
-                stroke="#64748b"
+                stroke="#475569"
                 strokeWidth="2"
               />
-              <circle cx={bodyX - pinLen} cy={y} r={3} fill={isVcc ? '#ef4444' : isGnd ? '#3b82f6' : '#a1a1aa'} />
+              <circle cx={bodyX - pinLen} cy={y} r={3} fill={isVcc ? '#dc2626' : isGnd ? '#2563eb' : '#94a3b8'} />
               <text
                 x={bodyX - pinLen - 8}
                 y={y + 4}
                 textAnchor="end"
                 fontSize="10"
                 fontFamily="monospace"
-                fill={isVcc ? '#ef4444' : isGnd ? '#3b82f6' : '#94a3b8'}
+                fill={isVcc ? '#fca5a5' : isGnd ? '#93c5fd' : '#94a3b8'}
                 fontWeight="600"
               >
                 {n}
@@ -108,16 +108,16 @@ function DipPinout({ info }: { info: IcInfo }) {
                 y1={y}
                 x2={bodyX + bodyW + pinLen}
                 y2={y}
-                stroke="#64748b"
+                stroke="#475569"
                 strokeWidth="2"
               />
-              <circle cx={bodyX + bodyW + pinLen} cy={y} r={3} fill={isVcc ? '#ef4444' : isGnd ? '#3b82f6' : '#a1a1aa'} />
+              <circle cx={bodyX + bodyW + pinLen} cy={y} r={3} fill={isVcc ? '#dc2626' : isGnd ? '#2563eb' : '#94a3b8'} />
               <text
                 x={bodyX + bodyW + pinLen + 8}
                 y={y + 4}
                 fontSize="10"
                 fontFamily="monospace"
-                fill={isVcc ? '#ef4444' : isGnd ? '#3b82f6' : '#94a3b8'}
+                fill={isVcc ? '#fca5a5' : isGnd ? '#93c5fd' : '#94a3b8'}
                 fontWeight="600"
               >
                 {n}
@@ -136,8 +136,8 @@ function DipPinout({ info }: { info: IcInfo }) {
           );
         })}
       </svg>
-      <p className="text-xs text-slate-400 text-center">
-        Vcc <span className="text-red-500">●</span>  GND <span className="text-blue-500">●</span>
+      <p className="text-xs text-slate-500 text-center">
+        Vcc <span className="text-red-400">●</span>  GND <span className="text-blue-400">●</span>
       </p>
     </div>
   );
@@ -185,23 +185,23 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div
-        className="relative z-10 w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-[90vh] flex flex-col m-4"
+        className="relative z-10 w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-xl max-h-[90vh] flex flex-col m-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b border-slate-700 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-white">{info.title}</h2>
-            <p className="text-xs text-slate-400">{info.package}</p>
+            <h2 className="text-base font-semibold tracking-tight text-slate-100">{info.title}</h2>
+            <p className="text-xs text-slate-500">{info.package}</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">✕</button>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-200">×</button>
         </div>
 
-        <div className="p-4 bg-slate-800/50 border-b border-slate-700">
-          <p className="text-slate-300 text-sm mb-3 leading-relaxed">{info.description}</p>
+        <div className="p-4 border-b border-slate-700">
+          <p className="text-sm text-slate-300 mb-3 leading-relaxed">{info.description}</p>
           <div className="flex items-start gap-2 mb-3">
-            <span className="text-sky-400 text-xs mt-0.5">i</span>
+            <span className="text-slate-500 text-xs mt-0.5">i</span>
             <ul className="text-sm text-slate-400 list-disc list-inside space-y-1">
               {info.notes.map((n, i) => (
                 <li key={i}>{n}</li>
@@ -213,16 +213,16 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
         <div className="flex gap-0 border-b border-slate-700">
           {[
             { id: 'pinout', label: 'Pinout' },
-            { id: 'table', label: 'Function Table' },
-            { id: 'diagram', label: 'Internal Diagram' },
+            { id: 'table', label: 'Function table' },
+            { id: 'diagram', label: 'Internal diagram' },
             ...(showTiming ? [{ id: 'timing', label: 'Timing' }] : []),
           ].map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id as any)}
-              className={`px-5 py-3 text-sm border-b-2 transition-colors ${
+              className={`px-4 py-2 text-xs border-b-2 border-t transition-colors ${
                 tab === t.id
-                  ? 'border-sky-400 text-sky-300 bg-slate-800/50'
+                  ? 'border-accent text-accent bg-slate-800/50'
                   : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
             >
@@ -239,7 +239,7 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
                 <thead>
                   <tr>
                     {info.functionTable.headers.map((h) => (
-                      <th key={h} className="px-3 py-2 border border-slate-700 bg-slate-800 text-slate-300 font-semibold text-sm uppercase tracking-wide">
+                      <th key={h} className="px-3 py-2 border border-slate-700 bg-slate-800 text-slate-300 font-semibold text-xs">
                         {h}
                       </th>
                     ))}
