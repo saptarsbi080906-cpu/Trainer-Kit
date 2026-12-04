@@ -12,13 +12,21 @@ Built for electronics and communication engineering students practicing digital 
 
 ### Trainer panel
 - +5 V and GND terminals with a power switch (power off clears all outputs and state)
-- 4 logic switches (HIGH/LOW)
+- 6 logic switches (A–F, HIGH/LOW)
 - 2 debounced pulse switches with Q and Q-bar outputs
 - Clock generator: 1 Hz, 10 Hz, 100 Hz, 1 kHz, start/stop, and single-step
-- 4 logic LEDs
+- 6 logic LEDs
+
+### Circuit history (Undo / Redo)
+- Undo (Ctrl+Z) and Redo (Ctrl+Y) for circuit edits: placing/moving/deleting ICs, creating/deleting wires, resetting wire bends, and clearing the board
+- Undo/Redo buttons in the top bar, disabled when nothing is available
+
+### Circuit Export / Import (JSON)
+- **Export** — download the current circuit (`ics` + `wires`) as a `.json` file for backup or sharing
+- **Import** — upload a previously exported `.json` file to restore the circuit; invalid files are rejected with a clear error
 
 ### Breadboard
-- 30-column solderless breadboard with center gap and power rails
+- 63-column solderless breadboard with center gap and power rails
 - Realistic internal connectivity (a-e and f-j per column, rails along their length)
 - Click two holes to create a jumper wire, with selectable wire colors
 - Drag-and-drop IC placement that snaps across the center gap
@@ -33,6 +41,7 @@ Built for electronics and communication engineering students practicing digital 
 | 7432 | Quad 2-input OR |
 | 7486 | Quad 2-input XOR |
 | 7474 | Dual D flip-flop (rising-edge, async preset/clear) |
+| 7490 | Decade counter (÷2 on CKA, ÷5 on CKB) |
 
 ### Simulation engine
 - Union-find netlist built from holes, rails, terminals, and wires
@@ -74,14 +83,14 @@ src/
 ```
 
 ## Roadmap
-- [ ] 7490 decade counter
+- [x] 7490 decade counter
 - [ ] 7447 BCD to 7-segment decoder and display
 - [ ] JK flip-flops (74112, 7476) and T flip-flop experiments
 - [ ] Tinkercad-style bendable wires
 - [ ] IC datasheet cards (pinout, function table, internal diagram, live state)
 - [ ] Resistors, discrete LEDs, and more ICs
 - [ ] Truth-table generator and experiment templates
-- [ ] Save/load circuits as JSON
+- [x] Save/load circuits as JSON (Export / Import)
 
 ## Contributing
 Issues and pull requests are welcome. When adding an IC, add its pinout to
