@@ -48,7 +48,7 @@ React, TypeScript, Vite, Tailwind CSS, Vitest. No backend.
 ## Getting started
 
 ```bash
-git clone https://github.com/<your-username>/digital-logic-trainer.git
+git clone https://github.com/saptarsbi080906-cpu/Trainer-Kit
 cd digital-logic-trainer
 npm install
 npm run dev      # open http://localhost:5173
