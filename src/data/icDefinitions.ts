@@ -130,6 +130,92 @@ function evalSingle7474(
   return { q, qbar };
 }
 
+// 7447 BCD to 7-segment decoder/driver pinout (active-low outputs):
+// 1 B, 2 C, 3 LT, 4 BI/RBO, 5 f, 6 D, 7 A, 8 GND,
+// 9 e, 10 d, 11 c, 12 b, 13 a, 14 g, 15 RBO, 16 VCC
+const DECODER_7447_PINS: PinDef[] = [
+  { number: 1, name: 'B', type: 'input' },
+  { number: 2, name: 'C', type: 'input' },
+  { number: 3, name: 'LT', type: 'input' },
+  { number: 4, name: 'BI/RBO', type: 'input' },
+  { number: 5, name: 'f', type: 'output' },
+  { number: 6, name: 'D', type: 'input' },
+  { number: 7, name: 'A', type: 'input' },
+  { number: 8, name: 'GND', type: 'power' },
+  { number: 9, name: 'e', type: 'output' },
+  { number: 10, name: 'd', type: 'output' },
+  { number: 11, name: 'c', type: 'output' },
+  { number: 12, name: 'b', type: 'output' },
+  { number: 13, name: 'a', type: 'output' },
+  { number: 14, name: 'g', type: 'output' },
+  { number: 15, name: 'RBO', type: 'output' },
+  { number: 16, name: 'VCC', type: 'power' },
+];
+
+// 7447 outputs are active LOW: 0 = segment ON, 1 = segment OFF
+// Segment patterns for digits 0-9: a b c d e f g
+const SEG_PATTERNS: string[] = [
+  '0000001', // 0
+  '1001111', // 1
+  '0010010', // 2
+  '0000110', // 3
+  '1001100', // 4
+  '0100100', // 5
+  '0100000', // 6
+  '0001111', // 7
+  '0000000', // 8
+  '0000100', // 9
+];
+
+function eval7447(inputs: Record<number, BitLevel>): Record<number, BitLevel> {
+  const a = isHigh(inputs[7]);  // LSB
+  const b = isHigh(inputs[1]);
+  const c = isHigh(inputs[2]);
+  const d = isHigh(inputs[6]);  // MSB
+
+  const n = (d ? 8 : 0) + (c ? 4 : 0) + (b ? 2 : 0) + (a ? 1 : 0);
+  const pat = n >= 0 && n <= 9 ? SEG_PATTERNS[n] : '1111111'; // blank for invalid
+
+  return {
+    13: pat[0] === '0' ? 'LOW' : 'HIGH',   // a
+    12: pat[1] === '0' ? 'LOW' : 'HIGH',   // b
+    11: pat[2] === '0' ? 'LOW' : 'HIGH',   // c
+    10: pat[3] === '0' ? 'LOW' : 'HIGH',   // d
+    9: pat[4] === '0' ? 'LOW' : 'HIGH',    // e
+    5: pat[5] === '0' ? 'LOW' : 'HIGH',    // f
+    14: pat[6] === '0' ? 'LOW' : 'HIGH',   // g
+  };
+}
+
+// 7-segment LED display (common cathode). Segment inputs a-g + common + decimal point.
+// This is a passive display: inputs light segments when HIGH.
+const SEVEN_SEGMENT_PINS: PinDef[] = [
+  { number: 1, name: 'a', type: 'input' },
+  { number: 2, name: 'b', type: 'input' },
+  { number: 3, name: 'c', type: 'input' },
+  { number: 4, name: 'd', type: 'input' },
+  { number: 5, name: 'e', type: 'input' },
+  { number: 6, name: 'f', type: 'input' },
+  { number: 7, name: 'g', type: 'input' },
+  { number: 8, name: 'GND', type: 'power' },
+  { number: 9, name: 'dp', type: 'input' },
+  { number: 10, name: 'NC', type: 'nc' },
+  { number: 11, name: 'NC', type: 'nc' },
+  { number: 12, name: 'NC', type: 'nc' },
+  { number: 13, name: 'NC', type: 'nc' },
+  { number: 14, name: 'NC', type: 'nc' },
+];
+
+function evalSevenSegment(inputs: Record<number, BitLevel>): Record<number, BitLevel> {
+  // Passive display: just echo inputs back as outputs for visual feedback
+  const outs: Record<number, BitLevel> = {};
+  for (const pin of [1, 2, 3, 4, 5, 6, 7, 9]) {
+    const v = inputs[pin];
+    if (v !== undefined) outs[pin] = v;
+  }
+  return outs;
+}
+
 // 7490 Decade Counter pinout:
 // 1 CKB, 2 R0(1), 3 R0(2), 4 NC, 5 Vcc, 6 R9(1), 7 R9(2),
 // 8 QC, 9 QB, 10 GND, 11 QD, 12 QA, 13 NC, 14 CKA
@@ -322,6 +408,24 @@ export const IC_DEFINITIONS: Record<string, ICDefinition> = {
     gndPin: 10,
     pins: DECADE_7490_PINS,
     evaluate: eval7490,
+  },
+  '7447': {
+    id: '7447',
+    name: 'BCD to 7-Segment Decoder',
+    pinCount: 16,
+    vccPin: 16,
+    gndPin: 8,
+    pins: DECODER_7447_PINS,
+    evaluate: eval7447,
+  },
+  '7SEG-DISPLAY': {
+    id: '7SEG-DISPLAY',
+    name: '7-Segment LED Display',
+    pinCount: 14,
+    vccPin: undefined,
+    gndPin: 8,
+    pins: SEVEN_SEGMENT_PINS,
+    evaluate: evalSevenSegment,
   },
 };
 export const IC_LIST: ICDefinition[] = Object.values(IC_DEFINITIONS);

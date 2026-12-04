@@ -188,6 +188,21 @@ export function Chip({
         </g>
       )}
 
+      {/* Info / datasheet button */}
+      {onViewDatasheet && (
+        <g
+          data-testid={`info-ic-${ic.id}`}
+          className="cursor-pointer"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onViewDatasheet(ic.id, def.id);
+          }}
+        >
+          <circle cx={x + width - 18} cy={y + 8} r={5} fill="#334155" />
+          <circle cx={x + width - 18} cy={y + 8} r={2} fill="#94a3b8" />
+        </g>
+      )}
       {/* Delete button */}
       <g
         data-testid={`delete-ic-${ic.id}`}

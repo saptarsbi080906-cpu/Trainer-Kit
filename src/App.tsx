@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Breadboard } from './components/Breadboard.tsx';
 import { Chip } from './components/Chip.tsx';
 import { IcLibraryPanel } from './components/IcLibraryPanel.tsx';
+import { SevenSegmentDisplay } from './components/SevenSegmentDisplay.tsx';
 import { TrainerPanel } from './components/TrainerPanel.tsx';
 import { WireLayer } from './components/WireLayer.tsx';
 import { IcInfoCard } from './components/IcInfoCard.tsx';
@@ -895,27 +896,50 @@ export function App() {
               onHoleHover={setHoveredNode}
             />
 
-            {ics.map((ic) => (
-              <g key={`ic-layer-${ic.id}`} style={{ opacity: dimIcs ? 0.35 : 1 }}>
-                <Chip
-                  key={ic.id}
-                  ic={ic}
-                  powerOn={powerOn}
-                  powered={Boolean(sim.icPowered[ic.id])}
-                  floatingPins={sim.floatingPins[ic.id] ?? []}
-                  onPointerDownDrag={(id) => {
-                    const ic = ctxRef.current.ics.find((i) => i.id === id);
-                    if (ic) dragStartRef.current = { icId: id, startCol: ic.startCol };
-                    setDraggingIcId(id);
-                  }}
-                  onDelete={handleDeleteIc}
-                  onViewDatasheet={(instanceId, icType) => {
-                    setInfoIcId(icType);
-                    setInfoIcInstanceId(instanceId);
-                  }}
-                />
-              </g>
-            ))}
+            {ics.map((ic) => {
+              const isDisplay = ic.type === '7SEG-DISPLAY';
+              return (
+                <g key={`ic-layer-${ic.id}`} style={{ opacity: dimIcs ? 0.35 : 1 }}>
+                  {isDisplay ? (
+                    <SevenSegmentDisplay
+                      key={ic.id}
+                      ic={ic}
+                      powered={Boolean(sim.icPowered[ic.id])}
+                      nodeToNet={sim.nodeToNet}
+                      netLevels={sim.netLevels}
+                      onPointerDownDrag={(id) => {
+                        const ic = ctxRef.current.ics.find((i) => i.id === id);
+                        if (ic) dragStartRef.current = { icId: id, startCol: ic.startCol };
+                        setDraggingIcId(id);
+                      }}
+                      onDelete={handleDeleteIc}
+                      onViewDatasheet={(instanceId, icType) => {
+                        setInfoIcId(icType);
+                        setInfoIcInstanceId(instanceId);
+                      }}
+                    />
+                  ) : (
+                    <Chip
+                      key={ic.id}
+                      ic={ic}
+                      powerOn={powerOn}
+                      powered={Boolean(sim.icPowered[ic.id])}
+                      floatingPins={sim.floatingPins[ic.id] ?? []}
+                      onPointerDownDrag={(id) => {
+                        const ic = ctxRef.current.ics.find((i) => i.id === id);
+                        if (ic) dragStartRef.current = { icId: id, startCol: ic.startCol };
+                        setDraggingIcId(id);
+                      }}
+                      onDelete={handleDeleteIc}
+                      onViewDatasheet={(instanceId, icType) => {
+                        setInfoIcId(icType);
+                        setInfoIcInstanceId(instanceId);
+                      }}
+                    />
+                  )}
+                </g>
+              );
+            })}
 
             <WireLayer
               wires={wires}

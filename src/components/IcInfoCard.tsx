@@ -20,7 +20,7 @@ function DipPinout({ info }: { info: IcInfo }) {
   const bodyW = 160;
   const bodyH = 120;
   const pinLen = 26;
-  const half = 7;
+  const half = info.pinout.length / 2;
   const pad = 18;
   const startY = bodyY + pad;
   const endY = bodyY + bodyH - pad;
@@ -96,7 +96,7 @@ function DipPinout({ info }: { info: IcInfo }) {
         })}
 
         {Array.from({ length: half }, (_, i) => {
-          const n = 8 + i;
+          const n = half + 1 + i;
           const pin = pinByNumber.get(n);
           const y = startY + i * spacing;
           const isVcc = pin?.role === 'power' && pin.name.toUpperCase().includes('VCC');

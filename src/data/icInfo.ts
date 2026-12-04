@@ -193,4 +193,29 @@ export const IC_INFO: Record<string, IcInfo> = {
     ],
     diagram: { kind: 'decade-counter' },
   }),
+  '7447': fromDef('7447', {
+    title: '7447 BCD to 7-Segment Decoder',
+    description: 'BCD-to-7-segment decoder/driver. Accepts a 4-bit BCD input (D=MSB, A=LSB) and drives seven segment outputs (a–g) active LOW to display digits 0–9 on a common-cathode 7-segment display.',
+    package: '16-pin DIP',
+    functionTable: {
+      headers: ['D', 'C', 'B', 'A', 'a', 'b', 'c', 'd', 'e', 'f', 'g'],
+      rows: [
+        ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '1'],
+        ['0', '0', '0', '1', '1', '0', '0', '1', '1', '1', '1'],
+        ['0', '0', '1', '0', '0', '0', '1', '0', '0', '1', '0'],
+        ['0', '0', '1', '1', '0', '0', '0', '0', '1', '1', '0'],
+        ['0', '1', '0', '0', '1', '0', '0', '1', '1', '0', '0'],
+        ['0', '1', '0', '1', '0', '1', '0', '0', '1', '0', '0'],
+        ['0', '1', '1', '0', '0', '1', '0', '0', '0', '0', '0'],
+        ['0', '1', '1', '1', '0', '0', '0', '1', '1', '1', '1'],
+        ['1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+        ['1', '0', '0', '1', '0', '0', '0', '0', '1', '0', '0'],
+      ],
+    },
+    notes: [
+      'Pin 16 = VCC, Pin 8 = GND.',
+      'Segment outputs are active LOW (0 = segment ON).',
+      'Invalid BCD codes (10–15) blank the display.',
+    ],
+    diagram: { kind: 'quad-gate' } }),
 };
