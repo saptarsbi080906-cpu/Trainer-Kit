@@ -189,7 +189,7 @@ function eval7447(inputs: Record<number, BitLevel>): Record<number, BitLevel> {
 
 // 7-segment LED display (common cathode). Segment inputs a-g + common + decimal point.
 // This is a passive display: inputs light segments when HIGH.
-const SEVEN_SEGMENT_PINS: PinDef[] = [
+export const SEVEN_SEGMENT_PINS: PinDef[] = [
   { number: 1, name: 'a', type: 'input' },
   { number: 2, name: 'b', type: 'input' },
   { number: 3, name: 'c', type: 'input' },

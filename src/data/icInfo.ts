@@ -1,5 +1,5 @@
 import type { PinType } from '../engine/types.ts';
-import { IC_DEFINITIONS } from './icDefinitions.ts';
+import { IC_DEFINITIONS, SEVEN_SEGMENT_PINS } from './icDefinitions.ts';
 
 export interface IcPinout {
   pin: number;
@@ -218,4 +218,38 @@ export const IC_INFO: Record<string, IcInfo> = {
       'Invalid BCD codes (10–15) blank the display.',
     ],
     diagram: { kind: 'quad-gate' } }),
+  '7SEG-DISPLAY': {
+    title: '7-Segment LED Display',
+    description: 'Common-cathode 7-segment display with decimal point. Segment inputs a-g + common (pin 8) + decimal point (pin 9). Segments light when inputs are HIGH.',
+    package: '14-pin DIP',
+    vcc: 5,
+    gnd: 8,
+    pinout: SEVEN_SEGMENT_PINS.map((p) => ({ pin: p.number, name: p.name, role: p.type })),
+    functionTable: {
+      headers: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'],
+      rows: [
+        ['H', 'H', 'H', 'H', 'H', 'H', 'H', 'H'], // all off
+        ['L', 'L', 'L', 'L', 'L', 'L', 'L', 'L'], // all on (common cathode)
+        ['H', 'L', 'L', 'L', 'L', 'L', 'L', 'L'], // digit 1
+        ['L', 'H', 'L', 'L', 'L', 'L', 'L', 'L'], // digit 2
+        ['L', 'L', 'H', 'L', 'L', 'L', 'L', 'L'], // digit 3
+        ['L', 'L', 'L', 'H', 'L', 'L', 'L', 'L'], // digit 4
+        ['L', 'L', 'L', 'L', 'H', 'L', 'L', 'L'], // digit 5
+        ['L', 'L', 'L', 'L', 'L', 'H', 'L', 'L'], // digit 6
+        ['L', 'L', 'L', 'L', 'L', 'L', 'H', 'L'], // digit 7
+        ['L', 'L', 'L', 'L', 'L', 'L', 'L', 'L'], // digit 8
+        ['L', 'L', 'L', 'L', 'L', 'L', 'L', 'H'], // digit 9
+        ['X', 'X', 'X', 'X', 'X', 'X', 'X', 'X'], // invalid/don't care
+      ],
+    },
+    notes: [
+      'Pin 1 = segment a, Pin 2 = segment b, Pin 3 = segment c',
+      'Pin 4 = segment d, Pin 5 = segment e, Pin 6 = segment f',
+      'Pin 7 = segment g, Pin 8 = GND, Pin 9 = decimal point (dp)',
+      'Pin 10-14 are NC (no connection)',
+      'Segments are active LOW for common-cathode (0 = ON, 1 = OFF)',
+      'For common-anode, invert the input signals',
+    ],
+    diagram: { kind: 'quad-gate' },
+  },
 };
