@@ -16,7 +16,6 @@ export function Chip({
   ic,
   powerOn,
   powered,
-  floatingPins,
   onPointerDownDrag,
   onDelete,
   onViewDatasheet,
@@ -31,7 +30,6 @@ export function Chip({
   const y = ROW_Y.e + 4;
   const height = ROW_Y.f - ROW_Y.e - 8;
 
-  const floatingSet = new Set(floatingPins);
   const strokeColor = !powerOn ? '#475569' : powered ? '#10b981' : '#f59e0b';
 
   const handleContextMenu = (e: React.PointerEvent<SVGGElement>) => {
@@ -64,8 +62,6 @@ export function Chip({
       {/* Pins top (N..half+1) and bottom (1..half) */}
       {Array.from({ length: half }, (_, i) => {
         const px = colToX(ic.startCol + i);
-        const topPinNum = def.pinCount - i;
-        const botPinNum = i + 1;
         return (
           <g key={i} pointerEvents="none">
             <rect
@@ -88,22 +84,7 @@ export function Chip({
               stroke="#475569"
               strokeWidth={0.6}
             />
-            {floatingSet.has(topPinNum) && (
-              <g data-testid={`float-badge-${ic.id}-${topPinNum}`}>
-                <circle cx={px + 5} cy={ROW_Y.e - 3} r={4} fill="#f59e0b" stroke="#020617" strokeWidth={0.8} />
-                <text x={px + 5} y={ROW_Y.e - 0.5} textAnchor="middle" fill="#020617" fontSize={6} fontWeight="700">
-                  !
-                </text>
-              </g>
-            )}
-            {floatingSet.has(botPinNum) && (
-              <g data-testid={`float-badge-${ic.id}-${botPinNum}`}>
-                <circle cx={px + 5} cy={ROW_Y.f + 3} r={4} fill="#f59e0b" stroke="#020617" strokeWidth={0.8} />
-                <text x={px + 5} y={ROW_Y.f + 5.5} textAnchor="middle" fill="#020617" fontSize={6} fontWeight="700">
-                  !
-                </text>
-              </g>
-            )}
+
           </g>
         );
       })}
@@ -152,12 +133,12 @@ export function Chip({
               x={px}
               y={y + 8}
               textAnchor="middle"
-              fill={floatingSet.has(def.pinCount - i) ? '#f59e0b' : '#94a3b8'}
+              fill="#94a3b8"
               fontSize={6}
               fontFamily="monospace"
             >
               <title>
-                {`Pin ${def.pinCount - i} (${topPin?.name ?? ''})${floatingSet.has(def.pinCount - i) ? ' — Floating TTL input (reads HIGH)' : ''}`}
+                {`Pin ${def.pinCount - i} (${topPin?.name ?? ''})`}
               </title>
               {topPin?.name ?? ''}
             </text>
@@ -165,12 +146,12 @@ export function Chip({
               x={px}
               y={y + height - 3}
               textAnchor="middle"
-              fill={floatingSet.has(i + 1) ? '#f59e0b' : '#94a3b8'}
+              fill="#94a3b8"
               fontSize={6}
               fontFamily="monospace"
             >
               <title>
-                {`Pin ${i + 1} (${botPin?.name ?? ''})${floatingSet.has(i + 1) ? ' — Floating TTL input (reads HIGH)' : ''}`}
+                {`Pin ${i + 1} (${botPin?.name ?? ''})`}
               </title>
               {botPin?.name ?? ''}
             </text>
@@ -178,15 +159,6 @@ export function Chip({
         );
       })}
 
-      {/* Unpowered warning icon on body */}
-      {powerOn && !powered && (
-        <g data-testid={`nopower-badge-${ic.id}`} pointerEvents="none">
-          <circle cx={x + 20} cy={y + height / 2} r={5} fill="#f59e0b" />
-          <text x={x + 20} y={y + height / 2 + 2} textAnchor="middle" fill="#020617" fontSize={7} fontWeight="700">
-            !
-          </text>
-        </g>
-      )}
 
       {/* Info / datasheet button */}
       {onViewDatasheet && (
@@ -199,7 +171,7 @@ export function Chip({
             onViewDatasheet(ic.id, def.id);
           }}
         >
-          <circle cx={x + width - 18} cy={y + 8} r={5} fill="#334155" />
+          <circle cx={x + width - 18} cy={y + 8} r={4} fill="#334155" />
           <circle cx={x + width - 18} cy={y + 8} r={2} fill="#94a3b8" />
         </g>
       )}
@@ -213,17 +185,13 @@ export function Chip({
           onDelete(ic.id);
         }}
       >
-        <circle cx={x + width - 8} cy={y + 8} r={5} fill="#334155" />
-        <text
-          x={x + width - 8}
-          y={y + 11}
-          textAnchor="middle"
-          fill="#fca5a5"
-          fontSize={9}
-          fontWeight="700"
-        >
-          ×
-        </text>
+        <circle cx={x + width - 8} cy={y + 8} r={4} fill="#334155" />
+        <path
+          d={`M ${x + width - 10} ${y + 6} L ${x + width - 6} ${y + 10} M ${x + width - 6} ${y + 6} L ${x + width - 10} ${y + 10}`}
+          stroke="#94a3b8"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
       </g>
     </g>
   );

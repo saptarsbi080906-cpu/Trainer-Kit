@@ -33,7 +33,7 @@ import type {
 } from './engine/types.ts';
 import { icPinId } from './engine/types.ts';
 
-const WIRE_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
+const WIRE_COLORS = ['#06b6d4'];
 
 // Six logic switches (A-F). Defined once so every place stays in sync.
 type Switches = [boolean, boolean, boolean, boolean, boolean, boolean];
@@ -133,7 +133,7 @@ export function App() {
   const [ics, setIcs] = useState<PlacedIC[]>(saved.ics);
   const [wires, setWires] = useState<Wire[]>(saved.wires);
 
-  const [wireColor, setWireColor] = useState(WIRE_COLORS[2]);
+  const [wireColor, setWireColor] = useState(WIRE_COLORS[0]);
   const [wireStart, setWireStart] = useState<NodeId | null>(null);
   const [selectedWire, setSelectedWire] = useState<string | null>(null);
   const [hoveredWire, setHoveredWire] = useState<string | null>(null);
@@ -769,83 +769,74 @@ export function App() {
           </span>
         </div>
 
-        {/* Wire Colors & Clear */}
+        {/* Wire color (single accent) */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-slate-500 shrink-0">Wire</span>
-            {WIRE_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={`Wire color ${c}`}
-                onClick={() => setWireColor(c)}
-                className={`w-4 h-4 rounded-full border border-slate-700 transition-transform ${
-                  wireColor === c ? 'border-accent scale-110' : 'border-slate-700'
-                }`}
-                style={{ backgroundColor: c }}
-              />
-            ))}
-          </div>
-
-          <button type="button" onClick={handleClearBoard} className="btn-ctrl">
-            Clear Board
-          </button>
-
           <button
             type="button"
-            onClick={() => setDimIcs((d) => !d)}
-            aria-pressed={dimIcs}
-            className={`btn-ctrl ${dimIcs ? 'border-accent text-accent' : ''}`}
-          >
-            Dim ICs
-          </button>
-
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={historyIndex === 0}
-            className="btn-ctrl"
-            title="Undo (Ctrl+Z)"
-          >
-            Undo
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={historyIndex >= history.length - 1}
-            className="btn-ctrl"
-            title="Redo (Ctrl+Y)"
-          >
-            Redo
-          </button>
-
-          <input
-            ref={importRef}
-            type="file"
-            accept=".json"
-            style={{ display: 'none' }}
-            onChange={handleImportChange}
+            aria-label="Wire color"
+            onClick={() => setWireColor('#06b6d4')}
+            className="w-3 h-3 rounded-full border border-slate-700 bg-[#06b6d4]"
           />
-
-          <button
-            type="button"
-            onClick={handleExportCircuit}
-            className="btn-ctrl"
-            title="Export circuit to JSON"
-          >
-            Export
-          </button>
-
-          <button
-            type="button"
-            onClick={handleImportClick}
-            className="btn-ctrl"
-            title="Import circuit from JSON"
-          >
-            Import
-          </button>
         </div>
+
+        <button type="button" onClick={handleClearBoard} className="btn-ctrl">
+          Clear Board
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDimIcs((d) => !d)}
+          aria-pressed={dimIcs}
+          className={`btn-ctrl ${dimIcs ? 'border-accent text-accent' : ''}`}
+        >
+          Dim ICs
+        </button>
+
+        <button
+          type="button"
+          onClick={handleUndo}
+          disabled={historyIndex === 0}
+          className="btn-ctrl"
+          title="Undo (Ctrl+Z)"
+        >
+          Undo
+        </button>
+
+        <button
+          type="button"
+          onClick={handleRedo}
+          disabled={historyIndex >= history.length - 1}
+          className="btn-ctrl"
+          title="Redo (Ctrl+Y)"
+        >
+          Redo
+        </button>
+
+        <input
+          ref={importRef}
+          type="file"
+          accept=".json"
+          style={{ display: 'none' }}
+          onChange={handleImportChange}
+        />
+
+        <button
+          type="button"
+          onClick={handleExportCircuit}
+          className="btn-ctrl"
+          title="Export circuit to JSON"
+        >
+          Export
+        </button>
+
+        <button
+          type="button"
+          onClick={handleImportClick}
+          className="btn-ctrl"
+          title="Import circuit from JSON"
+        >
+          Import
+        </button>
       </header>
 
       {/* Main Workspace */}

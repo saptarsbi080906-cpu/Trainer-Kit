@@ -6,7 +6,7 @@
   --color-surface-strong: #1e293b;
   --color-border: #334155;
   --color-accent: #06b6d4;
-  --color-accent-weak: #06b6d41a;
+  --color-accent-weak: rgba(6, 182, 212, 0.1);
 
   --logic-high: #10b981;
   --logic-low: #64748b;
@@ -33,16 +33,22 @@ body {
   @apply inline-flex items-center justify-center px-3 py-1.5 rounded border border-slate-700 bg-slate-900 text-slate-200 text-xs font-medium transition-colors hover:bg-slate-800 hover:border-slate-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent active:bg-slate-800;
 }
 
-.btn-ctrl.active {
-  @apply bg-accent text-slate-950 border-accent;
-}
-
-/* Panel section heading */
+/* Panel section heading: no uppercase tracking */
 .panel-heading {
-  @apply text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 mb-2;
+  @apply text-[10px] font-semibold text-slate-500 mb-2 tracking-tight;
 }
 
 /* Value readout */
 .readout {
   @apply font-mono text-xs text-slate-300;
+}
+
+/* Delete action: quiet, no emoji */
+.btn-delete {
+  @apply inline-flex items-center justify-center p-1.5 rounded border border-transparent bg-transparent text-slate-500 hover:text-slate-200 hover:bg-slate-800 transition-colors;
+}
+
+/* IC palette item: quiet, no hover color shift */
+.ic-item {
+  @apply flex items-center gap-3 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900/50 cursor-grab select-none;
 }

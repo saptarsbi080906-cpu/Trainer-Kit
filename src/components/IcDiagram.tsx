@@ -20,42 +20,54 @@ function isFloating(pin: number, floatingPins: number[] | undefined): boolean {
 
 function levelColor(level: LogicLevel, floating: boolean): string {
   if (floating) return '#f59e0b';
-  if (level === 'HIGH') return '#10b981';
+  if (level === 'HIGH') return '#06b6d4';
   return '#64748b';
 }
 
-function gateBody(x: number, y: number, w: number, h: number, gate: string) {
+// DIP package body: dark body, slate border, pin-1 indicator dot.
+function dipBody({ x, y, w, h, pin1 }: { x: number; y: number; w: number; h: number; pin1?: boolean }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={5} fill="#020617" stroke="#475569" strokeWidth="2" />
+      {pin1 && <circle cx={x + 12} cy={y + 12} r={3} fill="#06b6d4" />}
+      <path d={`M ${x + 6} ${y + 6} L ${x + w - 6} ${y + 6}`} stroke="#334155" strokeWidth="1" opacity={0.4} />
+    </g>
+  );
+}
+
+// A real wire trace with rounded joints.
+function trace(x1: number, y1: number, x2: number, y2: number, color: string) {
+  return (
+    <path d={`M ${x1} ${y1} L ${x2} ${y1} L ${x2} ${y2}`} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  );
+}
+
+function pinDot(x: number, y: number, color: string) {
+  return <circle cx={x} cy={y} r={3} fill={color} stroke="#020617" strokeWidth="0.8" />;
+}
+
+// ANSI/IEEE distinctive gate symbols.
+function gateSymbol({ x, y, w, h, gate }: { x: number; y: number; w: number; h: number; gate: string }) {
   const inv = gate === 'NAND' || gate === 'NOR' || gate === 'NOT';
   const isNot = gate === 'NOT';
   const isXor = gate === 'XOR';
   return (
     <g>
-      {/* Gate body */}
       <path
         d={
           isNot
-            ? `M ${x} ${y} L ${x + w * 0.5} ${y - h / 2} L ${x + w} ${y} L ${x + w * 0.5} ${y + h / 2} Z`
+            ? `M ${x} ${y} L ${x + w * 0.6} ${y - h / 2} L ${x + w} ${y} L ${x + w * 0.6} ${y + h / 2} Z`
             : isXor
-              ? `M ${x} ${y} L ${x + w * 0.35} ${y - h / 2} L ${x + w * 0.35} ${y + h / 2} Z
-                 M ${x + w * 0.35} ${y - h / 2} L ${x + w} ${y} L ${x + w * 0.35} ${y + h / 2} Z`
+              ? `M ${x} ${y} L ${x + w * 0.3} ${y - h / 2} L ${x + w * 0.3} ${y + h / 2} Z M ${x + w * 0.3} ${y - h / 2} L ${x + w * 0.85} ${y} L ${x + w * 0.3} ${y + h / 2} Z`
               : `M ${x} ${y} L ${x + w * 0.5} ${y - h / 2} L ${x + w * 0.85} ${y} L ${x + w * 0.5} ${y + h / 2} Z`
         }
         fill="none"
-        stroke="#64748b"
-        strokeWidth="1.5"
+        stroke="#cbd5e1"
+        strokeWidth="2"
       />
-      {/* Inversion bubble */}
-      {inv && (
-        <circle cx={x + w * 0.95} cy={y} r={5} fill="none" stroke="#64748b" strokeWidth="1.5" />
-      )}
-      {/* XOR extra curve */}
+      {inv && <circle cx={x + w * 0.92} cy={y} r={6} fill="none" stroke="#cbd5e1" strokeWidth="2" />}
       {isXor && (
-        <path
-          d={`M ${x + w * 0.3} ${y - h / 2 + 4} A ${h / 2 - 4} ${h / 2 - 4} 0 0 1 ${x + w * 0.3} ${y + h / 2 - 4}`}
-          fill="none"
-          stroke="#64748b"
-          strokeWidth="1.5"
-        />
+        <path d={`M ${x + w * 0.28} ${y - h / 2 + 5} A ${h / 2 - 5} ${h / 2 - 5} 0 0 1 ${x + w * 0.28} ${y + h / 2 - 5}`} fill="none" stroke="#cbd5e1" strokeWidth="2" />
       )}
     </g>
   );
@@ -68,8 +80,6 @@ export function QuadGateDiagram({
 }: IcDiagramProps) {
   const gate = info.diagram.gate ?? 'AND';
   const fp = floatingPins ?? [];
-
-  // Pin lookups from real pinout
   const g1a = pinNum(info, '1A');
   const g1b = pinNum(info, '1B');
   const g1y = pinNum(info, '1Y');
@@ -82,40 +92,31 @@ export function QuadGateDiagram({
   const g4a = pinNum(info, '4A');
   const g4b = pinNum(info, '4B');
   const g4y = pinNum(info, '4Y');
-
   const gates = [
     { i: 0, a: g1a, b: g1b, y: g1y },
     { i: 1, a: g2a, b: g2b, y: g2y },
     { i: 2, a: g3a, b: g3b, y: g3y },
     { i: 3, a: g4a, b: g4b, y: g4y },
   ];
-
-  const cx = 160;
-  const gateW = 52;
-  const gateH = 44;
-  const gap = 52;
-  const startY = 30;
-
+  const cx = 210;
+  const gateW = 56;
+  const gateH = 48;
+  const gap = 64;
+  const startY = 44;
   const pinLvl = (pin: number | null): LogicLevel => {
     if (!pin || !pinLevels) return 'Z';
     return pinLevels[pin] ?? 'Z';
   };
-
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
+      <svg width="420" height="360" viewBox="0 0 420 360" className="text-slate-500">
         <defs>
-          <marker
-            id="arrow"
-            markerWidth="8"
-            markerHeight="8"
-            refX="7"
-            refY="3.5"
-            orient="auto"
-          >
-            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
+          <marker id="arrowQg" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <polygon points="0 0, 9 4.5, 0 9" fill="#06b6d4" />
           </marker>
         </defs>
+        <dipBody x={40} y={14} w={340} h={290} pin1={true} />
+        <text x={210} y={32} textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="800" fill="#94a3b8">14-PIN DIP</text>
         {gates.map((g, gi) => {
           const y = startY + gi * gap;
           const aPin = g.a ?? 0;
@@ -127,110 +128,35 @@ export function QuadGateDiagram({
           const aFloat = isFloating(aPin, fp);
           const bFloat = isFloating(bPin, fp);
           const yFloat = isFloating(yPin, fp);
+          const ac = levelColor(aLvl, aFloat);
+          const bc = levelColor(bLvl, bFloat);
+          const yc = levelColor(yLvl, yFloat);
           return (
             <g key={gi}>
-              {/* Gate symbol */}
-              <g transform={`translate(${cx},${y})`}>
-                {gateBody(0, 0, gateW, gateH, gate)}
+              <g>
+                {trace(aPin ? 80 : 90, y - 14, cx - 28, y - 14, ac)}
+                <pinDot x={80} y={y - 14} color={ac} />
+                <text x={74} y={y - 10} textAnchor="end" fontSize="9" fontFamily="monospace" fill={ac} fontWeight="700">{aPin}</text>
+                <text x={80} y={y - 24} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">A</text>
+                {trace(bPin ? 80 : 90, y + 14, cx - 28, y + 14, bc)}
+                <pinDot x={80} y={y + 14} color={bc} />
+                <text x={74} y={y + 18} textAnchor="end" fontSize="9" fontFamily="monospace" fill={bc} fontWeight="700">{bPin}</text>
+                <text x={80} y={y + 24} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">B</text>
               </g>
-              {/* Input A */}
-              <line
-                x1={cx - 50}
-                y1={y - 12}
-                x2={cx}
-                y2={y - 12}
-                stroke={levelColor(aLvl, aFloat)}
-                strokeWidth="2"
-                marker-end="url(#arrow)"
-              />
-              <text
-                x={cx - 56}
-                y={y - 8}
-                textAnchor="end"
-                fontSize="10"
-                fontFamily="monospace"
-                fill={levelColor(aLvl, aFloat)}
-                fontWeight="600"
-              >
-                {aPin}
-              </text>
-              <text
-                x={cx - 50}
-                y={y - 16}
-                textAnchor="end"
-                fontSize="9"
-                fontFamily="monospace"
-                fill="#64748b"
-              >
-                A
-              </text>
-              {/* Input B */}
-              <line
-                x1={cx - 50}
-                y1={y + 12}
-                x2={cx}
-                y2={y + 12}
-                stroke={levelColor(bLvl, bFloat)}
-                strokeWidth="2"
-                marker-end="url(#arrow)"
-              />
-              <text
-                x={cx - 56}
-                y={y + 16}
-                textAnchor="end"
-                fontSize="10"
-                fontFamily="monospace"
-                fill={levelColor(bLvl, bFloat)}
-                fontWeight="600"
-              >
-                {bPin}
-              </text>
-              <text
-                x={cx - 50}
-                y={y + 20}
-                textAnchor="end"
-                fontSize="9"
-                fontFamily="monospace"
-                fill="#64748b"
-              >
-                B
-              </text>
-              {/* Output Y */}
-              <line
-                x1={cx + gateW * 0.95}
-                y1={y}
-                x2={cx + gateW + 40}
-                y2={y}
-                stroke={levelColor(yLvl, yFloat)}
-                strokeWidth="2"
-                marker-end="url(#arrow)"
-              />
-              <text
-                x={cx + gateW + 46}
-                y={y + 4}
-                fontSize="10"
-                fontFamily="monospace"
-                fill={levelColor(yLvl, yFloat)}
-                fontWeight="600"
-              >
-                {yPin}
-              </text>
-              <text
-                x={cx + gateW + 46}
-                y={y + 14}
-                fontSize="9"
-                fontFamily="monospace"
-                fill="#64748b"
-              >
-                Y
-              </text>
+              <g transform={`translate(${cx},${y})`}>
+                {gateSymbol({ x: 0, y: 0, w: gateW, h: gateH, gate })}
+              </g>
+              <g>
+                {trace(cx + gateW * 0.92, y, cx + gateW + 44, y, yc)}
+                <pinDot x={cx + gateW + 44} y={y} color={yc} />
+                <text x={cx + gateW + 50} y={y + 4} fontSize="9" fontFamily="monospace" fill={yc} fontWeight="700">{yPin}</text>
+                <text x={cx + gateW + 50} y={y + 14} fontSize="8" fontFamily="monospace" fill="#64748b">Y</text>
+              </g>
             </g>
           );
         })}
       </svg>
-      <p className="text-xs text-slate-500 text-center tracking-tight">
-        {gate} gate symbols · pin numbers from IC pinout
-      </p>
+      <p className="text-xs text-slate-500 text-center tracking-tight">{gate} gates · pin numbers from IC pinout</p>
     </div>
   );
 }
@@ -268,27 +194,11 @@ function DffDiagram({
     <div className="flex flex-col items-center gap-3">
       <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
         <defs>
-          <marker
-            id="arrow2"
-            markerWidth="8"
-            markerHeight="8"
-            refX="7"
-            refY="3.5"
-            orient="auto"
-          >
-            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
+          <marker id="arrowDf" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <polygon points="0 0, 9 4.5, 0 9" fill="#06b6d4" />
           </marker>
         </defs>
-        <rect
-          x={cx - bw / 2}
-          y={cy - bh / 2}
-          width={bw}
-          height={bh}
-          rx={6}
-          fill="#020617"
-          stroke="#475569"
-          strokeWidth="2"
-        />
+        <dipBody x={cx - bw / 2} y={cy - bh / 2} w={bw} h={bh} pin1={true} />
         <text
           x={cx}
           y={cy + 4}
@@ -300,191 +210,45 @@ function DffDiagram({
         >
           Q = {qVal}
         </text>
+        {/* D input */}
         <g>
-          <line
-            x1={cx - bw / 2 - 50}
-            y1={cy - 22}
-            x2={cx - bw / 2}
-            y2={cy - 22}
-            stroke={levelColor(pinLvl(d), isFloating(d, fp))}
-            strokeWidth="2"
-            marker-end="url(#arrow2)"
-          />
-          <text
-            x={cx - bw / 2 - 56}
-            y={cy - 18}
-            textAnchor="end"
-            fontSize="10"
-            fontFamily="monospace"
-            fill={levelColor(pinLvl(d), isFloating(d, fp))}
-            fontWeight="600"
-          >
-            {d}
-          </text>
-          <text
-            x={cx - bw / 2 - 50}
-            y={cy - 26}
-            textAnchor="end"
-            fontSize="9"
-            fontFamily="monospace"
-            fill="#94a3b8"
-          >
-            D
-          </text>
-          <line
-            x1={cx - bw / 2 - 50}
-            y1={cy + 22}
-            x2={cx - bw / 2}
-            y2={cy + 22}
-            stroke={levelColor(pinLvl(clk), isFloating(clk, fp))}
-            strokeWidth="2"
-            marker-end="url(#arrow2)"
-          />
-          <text
-            x={cx - bw / 2 - 56}
-            y={cy + 26}
-            textAnchor="end"
-            fontSize="10"
-            fontFamily="monospace"
-            fill={levelColor(pinLvl(clk), isFloating(clk, fp))}
-            fontWeight="600"
-          >
-            {clk}
-          </text>
-          <text
-            x={cx - bw / 2 - 50}
-            y={cy + 30}
-            textAnchor="end"
-            fontSize="9"
-            fontFamily="monospace"
-            fill="#94a3b8"
-          >
-            CLK
-          </text>
+          {trace(cx - bw / 2 - 60, cy - 22, cx - bw / 2, cy - 22, levelColor(pinLvl(d), isFloating(d, fp)))}
+          <pinDot x={cx - bw / 2 - 60} y={cy - 22} color={levelColor(pinLvl(d), isFloating(d, fp))} />
+          <text x={cx - bw / 2 - 66} y={cy - 18} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(d), isFloating(d, fp))} fontWeight="700">{d}</text>
+          <text x={cx - bw / 2 - 60} y={cy - 32} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">D</text>
+          {/* CLK input */}
+          {trace(cx - bw / 2 - 60, cy + 22, cx - bw / 2, cy + 22, levelColor(pinLvl(clk), isFloating(clk, fp)))}
+          <pinDot x={cx - bw / 2 - 60} y={cy + 22} color={levelColor(pinLvl(clk), isFloating(clk, fp))} />
+          <text x={cx - bw / 2 - 66} y={cy + 26} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk), isFloating(clk, fp))} fontWeight="700">{clk}</text>
+          <text x={cx - bw / 2 - 60} y={cy + 32} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">CLK</text>
         </g>
-        <path
-          d={`M ${cx - bw / 2} ${cy + 26} L ${cx - bw / 2 + 10} ${cy + 36} L ${cx - bw / 2 + 10} ${cy + 16} Z`}
-          fill="#64748b"
-        />
+        {/* PRE / CLR */}
+        {pre && (
+          <g>
+            {trace(cx - 30, cy - bh / 2 - 50, cx - 30, cy - bh / 2 - 14, levelColor(pinLvl(pre), isFloating(pre, fp)))}
+            <pinDot x={cx - 30} y={cy - bh / 2 - 50} color={levelColor(pinLvl(pre), isFloating(pre, fp))} />
+            <text x={cx - 36} y={cy - bh / 2 - 54} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(pre), isFloating(pre, fp))} fontWeight="700">{pre}</text>
+            <text x={cx - 30} y={cy - bh / 2 - 58} textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#64748b">PRE</text>
+          </g>
+        )}
+        {clr && (
+          <g>
+            {trace(cx + 30, cy - bh / 2 - 50, cx + 30, cy - bh / 2 - 14, levelColor(pinLvl(clr), isFloating(clr, fp)))}
+            <pinDot x={cx + 30} y={cy - bh / 2 - 50} color={levelColor(pinLvl(clr), isFloating(clr, fp))} />
+            <text x={cx + 36} y={cy - bh / 2 - 54} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clr), isFloating(clr, fp))} fontWeight="700">{clr}</text>
+            <text x={cx + 30} y={cy - bh / 2 - 58} textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#64748b">CLR</text>
+          </g>
+        )}
+        {/* Q / Qbar outputs */}
         <g>
-          <line
-            x1={cx - 30}
-            y1={cy - bh / 2 - 40}
-            x2={cx - 30}
-            y2={cy - bh / 2}
-            stroke={levelColor(pinLvl(pre), isFloating(pre, fp))}
-            strokeWidth="2"
-            marker-end="url(#arrow2)"
-          />
-          <text
-            x={cx - 36}
-            y={cy - bh / 2 - 44}
-            textAnchor="middle"
-            fontSize="10"
-            fontFamily="monospace"
-            fill={levelColor(pinLvl(pre), isFloating(pre, fp))}
-            fontWeight="600"
-          >
-            {pre}
-          </text>
-          <text
-            x={cx - 30}
-            y={cy - bh / 2 - 48}
-            textAnchor="middle"
-            fontSize="9"
-            fontFamily="monospace"
-            fill="#94a3b8"
-          >
-            PRE
-          </text>
-          <line
-            x1={cx + 30}
-            y1={cy - bh / 2 - 40}
-            x2={cx + 30}
-            y2={cy - bh / 2}
-            stroke={levelColor(pinLvl(clr), isFloating(clr, fp))}
-            strokeWidth="2"
-            marker-end="url(#arrow2)"
-          />
-          <text
-            x={cx + 36}
-            y={cy - bh / 2 - 44}
-            textAnchor="middle"
-            fontSize="10"
-            fontFamily="monospace"
-            fill={levelColor(pinLvl(clr), isFloating(clr, fp))}
-            fontWeight="600"
-          >
-            {clr}
-          </text>
-          <text
-            x={cx + 30}
-            y={cy - bh / 2 - 48}
-            textAnchor="middle"
-            fontSize="9"
-            fontFamily="monospace"
-            fill="#94a3b8"
-          >
-            CLR
-          </text>
-        </g>
-        <g>
-          <line
-            x1={cx + bw / 2}
-            y1={cy - 22}
-            x2={cx + bw / 2 + 50}
-            y2={cy - 22}
-            stroke={levelColor(qLvl, qFloat)}
-            strokeWidth="2"
-            marker-end="url(#arrow2)"
-          />
-          <text
-            x={cx + bw / 2 + 56}
-            y={cy - 18}
-            fontSize="10"
-            fontFamily="monospace"
-            fill={levelColor(qLvl, qFloat)}
-            fontWeight="600"
-          >
-            {q}
-          </text>
-          <text
-            x={cx + bw / 2 + 56}
-            y={cy - 8}
-            fontSize="9"
-            fontFamily="monospace"
-            fill="#94a3b8"
-          >
-            Q
-          </text>
-          <line
-            x1={cx + bw / 2}
-            y1={cy + 22}
-            x2={cx + bw / 2 + 50}
-            y2={cy + 22}
-            stroke={levelColor(pinLvl(qb), isFloating(qb, fp))}
-            strokeWidth="2"
-            marker-end="url(#arrow2)"
-          />
-          <text
-            x={cx + bw / 2 + 56}
-            y={cy + 26}
-            fontSize="10"
-            fontFamily="monospace"
-            fill={levelColor(pinLvl(qb), isFloating(qb, fp))}
-            fontWeight="600"
-          >
-            {qb}
-          </text>
-          <text
-            x={cx + bw / 2 + 56}
-            y={cy + 36}
-            fontSize="9"
-            fontFamily="monospace"
-            fill="#94a3b8"
-          >
-            Q̄
-          </text>
+          {trace(cx + bw / 2, cy - 22, cx + bw / 2 + 60, cy - 22, levelColor(qLvl, qFloat))}
+          <pinDot x={cx + bw / 2 + 60} y={cy - 22} color={levelColor(qLvl, qFloat)} />
+          <text x={cx + bw / 2 + 66} y={cy - 18} fontSize="10" fontFamily="monospace" fill={levelColor(qLvl, qFloat)} fontWeight="700">{q}</text>
+          <text x={cx + bw / 2 + 66} y={cy - 8} fontSize="8" fontFamily="monospace" fill="#64748b">Q</text>
+          {trace(cx + bw / 2, cy + 22, cx + bw / 2 + 60, cy + 22, levelColor(pinLvl(qb), isFloating(qb, fp)))}
+          <pinDot x={cx + bw / 2 + 60} y={cy + 22} color={levelColor(pinLvl(qb), isFloating(qb, fp))} />
+          <text x={cx + bw / 2 + 66} y={cy + 26} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(qb), isFloating(qb, fp))} fontWeight="700">{qb}</text>
+          <text x={cx + bw / 2 + 66} y={cy + 36} fontSize="8" fontFamily="monospace" fill="#64748b">Q̄</text>
         </g>
       </svg>
       <p className="text-xs text-slate-400 text-center">Captures D on the rising edge · PRE/CLR active-low</p>
@@ -530,59 +294,70 @@ function JkDiagram({
     <div className="flex flex-col items-center gap-3">
       <svg width="420" height="340" viewBox="0 0 420 340" className="text-slate-500">
         <defs>
-          <marker id="arrowJk" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
-            <polygon points="0 0, 8 3.5, 0 7" fill="#64748b" />
+          <marker id="arrowJk" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <polygon points="0 0, 9 4.5, 0 9" fill="#06b6d4" />
           </marker>
         </defs>
-        <rect x={50} y={40} width={130} height={110} rx={6} fill="#020617" stroke="#475569" strokeWidth="2" />
+        <dipBody x={50} y={40} w={130} h={110} pin1={true} />
         <text x={115} y={92} textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="800" fill={levelColor(pinLvl(q1), isFloating(q1, fp))}>FF1 Q = {q1Val}</text>
-        <rect x={240} y={40} width={130} height={110} rx={6} fill="#020617" stroke="#475569" strokeWidth="2" />
+        <dipBody x={240} y={40} w={130} h={110} pin1={false} />
         <text x={305} y={92} textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="800" fill={levelColor(pinLvl(q2), isFloating(q2, fp))}>FF2 Q = {q2Val}</text>
         <g>
-          <line x1={0} y1={66} x2={50} y2={66} stroke={levelColor(pinLvl(j1), isFloating(j1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
-          <text x={-6} y={70} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(j1), isFloating(j1, fp))} fontWeight="600">{j1}</text>
-          <text x={0} y={56} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">J</text>
-          <line x1={0} y1={100} x2={50} y2={100} stroke={levelColor(pinLvl(k1), isFloating(k1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
-          <text x={-6} y={104} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(k1), isFloating(k1, fp))} fontWeight="600">{k1}</text>
-          <text x={0} y={116} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">K</text>
+          {trace(0, 66, 50, 66, levelColor(pinLvl(j1), isFloating(j1, fp)))}
+          <pinDot x={0} y={66} color={levelColor(pinLvl(j1), isFloating(j1, fp))} />
+          <text x={-6} y={70} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(j1), isFloating(j1, fp))} fontWeight="700">{j1}</text>
+          <text x={0} y={56} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">J</text>
+          {trace(0, 100, 50, 100, levelColor(pinLvl(k1), isFloating(k1, fp)))}
+          <pinDot x={0} y={100} color={levelColor(pinLvl(k1), isFloating(k1, fp))} />
+          <text x={-6} y={104} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(k1), isFloating(k1, fp))} fontWeight="700">{k1}</text>
+          <text x={0} y={116} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">K</text>
         </g>
         <g>
-          <line x1={115} y1={150} x2={115} y2={170} stroke={levelColor(pinLvl(clk1), isFloating(clk1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
-          <text x={115} y={186} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk1), isFloating(clk1, fp))} fontWeight="600">{clk1}</text>
-          <text x={115} y={156} textAnchor="middle" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLK</text>
+          {trace(115, 150, 115, 186, levelColor(pinLvl(clk1), isFloating(clk1, fp)))}
+          <pinDot x={115} y={150} color={levelColor(pinLvl(clk1), isFloating(clk1, fp))} />
+          <text x={115} y={190} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk1), isFloating(clk1, fp))} fontWeight="700">{clk1}</text>
+          <text x={115} y={156} textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#64748b">CLK</text>
         </g>
         <g>
-          <line x1={180} y1={66} x2={230} y2={66} stroke={levelColor(pinLvl(q1), isFloating(q1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          {trace(180, 66, 230, 66, levelColor(pinLvl(q1), isFloating(q1, fp)))}
+          <pinDot x={180} y={66} color={levelColor(pinLvl(q1), isFloating(q1, fp))} />
           <text x={236} y={70} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(q1), isFloating(q1, fp))} fontWeight="600">{q1}</text>
           <text x={236} y={80} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q</text>
-          <line x1={180} y1={100} x2={230} y2={100} stroke={levelColor(pinLvl(qb1), isFloating(qb1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          {trace(180, 100, 230, 100, levelColor(pinLvl(qb1), isFloating(qb1, fp)))}
+          <pinDot x={180} y={100} color={levelColor(pinLvl(qb1), isFloating(qb1, fp))} />
           <text x={236} y={104} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(qb1), isFloating(qb1, fp))} fontWeight="600">{qb1}</text>
-          <text x={236} y={116} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q\u0304</text>
+          <text x={236} y={116} fontSize="8" fontFamily="monospace" fill="#64748b">Q̄</text>
         </g>
         <g>
-          <line x1={190} y1={66} x2={240} y2={66} stroke={levelColor(pinLvl(j2), isFloating(j2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
-          <text x={184} y={70} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(j2), isFloating(j2, fp))} fontWeight="600">{j2}</text>
-          <text x={190} y={56} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">J</text>
-          <line x1={190} y1={100} x2={240} y2={100} stroke={levelColor(pinLvl(k2), isFloating(k2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
-          <text x={184} y={104} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(k2), isFloating(k2, fp))} fontWeight="600">{k2}</text>
-          <text x={190} y={116} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">K</text>
+          {trace(190, 66, 240, 66, levelColor(pinLvl(j2), isFloating(j2, fp)))}
+          <pinDot x={190} y={66} color={levelColor(pinLvl(j2), isFloating(j2, fp))} />
+          <text x={184} y={70} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(j2), isFloating(j2, fp))} fontWeight="700">{j2}</text>
+          <text x={190} y={56} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">J</text>
+          {trace(190, 100, 240, 100, levelColor(pinLvl(k2), isFloating(k2, fp)))}
+          <pinDot x={190} y={100} color={levelColor(pinLvl(k2), isFloating(k2, fp))} />
+          <text x={184} y={104} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(k2), isFloating(k2, fp))} fontWeight="700">{k2}</text>
+          <text x={190} y={116} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">K</text>
         </g>
         <g>
-          <line x1={305} y1={150} x2={305} y2={170} stroke={levelColor(pinLvl(clk2), isFloating(clk2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
-          <text x={305} y={186} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk2), isFloating(clk2, fp))} fontWeight="600">{clk2}</text>
-          <text x={305} y={156} textAnchor="middle" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLK</text>
+          {trace(305, 150, 305, 186, levelColor(pinLvl(clk2), isFloating(clk2, fp)))}
+          <pinDot x={305} y={150} color={levelColor(pinLvl(clk2), isFloating(clk2, fp))} />
+          <text x={305} y={190} textAnchor="middle" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clk2), isFloating(clk2, fp))} fontWeight="700">{clk2}</text>
+          <text x={305} y={156} textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#64748b">CLK</text>
         </g>
         <g>
-          <line x1={370} y1={66} x2={420} y2={66} stroke={levelColor(pinLvl(q2), isFloating(q2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          {trace(370, 66, 420, 66, levelColor(pinLvl(q2), isFloating(q2, fp)))}
+          <pinDot x={370} y={66} color={levelColor(pinLvl(q2), isFloating(q2, fp))} />
           <text x={426} y={70} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(q2), isFloating(q2, fp))} fontWeight="600">{q2}</text>
           <text x={426} y={80} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q</text>
-          <line x1={370} y1={100} x2={420} y2={100} stroke={levelColor(pinLvl(qb2), isFloating(qb2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+          {trace(370, 100, 420, 100, levelColor(pinLvl(qb2), isFloating(qb2, fp)))}
+          <pinDot x={370} y={100} color={levelColor(pinLvl(qb2), isFloating(qb2, fp))} />
           <text x={426} y={104} fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(qb2), isFloating(qb2, fp))} fontWeight="600">{qb2}</text>
-          <text x={426} y={116} fontSize="9" fontFamily="monospace" fill="#94a3b8">Q\u0304</text>
+          <text x={426} y={116} fontSize="8" fontFamily="monospace" fill="#64748b">Q̄</text>
         </g>
         {pre1 && (
           <g>
-            <line x1={50} y1={20} x2={50} y2={40} stroke={levelColor(pinLvl(pre1), isFloating(pre1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            {trace(50, 20, 50, 54, levelColor(pinLvl(pre1), isFloating(pre1, fp)))}
+            <pinDot x={50} y={20} color={levelColor(pinLvl(pre1), isFloating(pre1, fp))} />
             <text x={44} y={14} textAnchor="end" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(pre1), isFloating(pre1, fp))} fontWeight="600">{pre1}</text>
             <text x={44} y={6} textAnchor="end" fontSize="9" fontFamily="monospace" fill="#94a3b8">PRE</text>
           </g>

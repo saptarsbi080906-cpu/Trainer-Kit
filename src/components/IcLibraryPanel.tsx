@@ -33,7 +33,7 @@ export function IcLibraryPanel({
                 onDragStartIc(ic.id);
               }}
               onDragEnd={onDragEndIc}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900/50 cursor-grab active:cursor-grabbing select-none hover:border-accent/50 transition-colors"
+              className="ic-item cursor-grab active:cursor-grabbing"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export function IcLibraryPanel({
                   e.stopPropagation();
                   onViewIcInfo(ic.id);
                 }}
-                className="flex items-center justify-center p-1 text-slate-500 hover:text-accent hover:bg-slate-800/50 rounded"
+                className="btn-delete text-slate-500 hover:text-accent"
                 title="View info"
                 aria-label={`View info for ${ic.id}`}
               >

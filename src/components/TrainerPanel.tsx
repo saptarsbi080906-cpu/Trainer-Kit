@@ -25,7 +25,7 @@ interface TrainerPanelProps {
 const SWITCH_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 function levelFill(level: LogicLevel): string {
-  if (level === 'HIGH') return '#10b981';
+  if (level === 'HIGH') return '#06b6d4';
   if (level === 'LOW') return '#334155';
   return '#0f172a';
 }
@@ -54,7 +54,7 @@ export function TrainerPanel({
     const isStart = wireStart === id;
     const level = getNodeLevel(id);
     const fill = levelFill(level);
-    const stroke = isStart ? '#f59e0b' : '#475569';
+    const stroke = isStart ? '#06b6d4' : '#475569';
 
     return (
       <g
@@ -107,12 +107,12 @@ export function TrainerPanel({
           width={64}
           height={20}
           rx={5}
-          fill={powerOn ? '#10b981' : '#334155'}
-          stroke={powerOn ? '#10b981' : '#475569'}
+          fill={powerOn ? '#06b6d4' : '#334155'}
+          stroke={powerOn ? '#06b6d4' : '#475569'}
           strokeWidth={1.5}
         />
-        <circle cx={powerOn ? 83 : 53} cy={53} r={6} fill={powerOn ? '#34d399' : '#94a3b8'} />
-        <text x={116} y={57} fill={powerOn ? '#34d399' : '#94a3b8'} fontSize={11} fontWeight="600">
+        <circle cx={powerOn ? 83 : 53} cy={53} r={6} fill={powerOn ? '#22d3ee' : '#94a3b8'} />
+        <text x={116} y={57} fill={powerOn ? '#22d3ee' : '#94a3b8'} fontSize={11} fontWeight="600">
           {powerOn ? 'On' : 'Off'}
         </text>
       </g>
@@ -156,7 +156,7 @@ export function TrainerPanel({
                 height={18}
                 rx={4}
                 fill={isHigh ? '#064e3b' : '#0f172a'}
-                stroke={isHigh ? '#10b981' : '#475569'}
+                stroke={isHigh ? '#06b6d4' : '#475569'}
               />
               <text
                 x={170}
@@ -208,7 +208,7 @@ export function TrainerPanel({
                 width={138}
                 height={32}
                 rx={6}
-                fill={pressed ? '#0369a1' : '#0f172a'}
+                fill={pressed ? '#064e3b' : '#0f172a'}
                 stroke={pressed ? '#06b6d4' : '#475569'}
                 strokeWidth={1.5}
               />
@@ -239,7 +239,7 @@ export function TrainerPanel({
         cx={44}
         cy={372}
         r={4}
-        fill={powerOn && clockHigh ? '#10b981' : '#334155'}
+        fill={powerOn && clockHigh ? '#06b6d4' : '#334155'}
         stroke="#475569"
         strokeWidth={1}
       />
@@ -304,10 +304,10 @@ export function TrainerPanel({
           width={88}
           height={22}
           rx={5}
-          fill={clockRunning ? '#7f1d1d' : '#064e3b'}
-          stroke={clockRunning ? '#f87171' : '#10b981'}
+          fill={clockRunning ? '#334155' : '#064e3b'}
+          stroke={clockRunning ? '#64748b' : '#06b6d4'}
         />
-        <text x={95} y={432} textAnchor="middle" fill="#f8fafc" fontSize={11} fontWeight="600" fontFamily="monospace">
+        <text x={95} y={432} textAnchor="middle" fill="#e2e8f0" fontSize={11} fontWeight="600" fontFamily="monospace">
           {clockRunning ? 'Stop' : 'Start'}
         </text>
       </g>
@@ -352,11 +352,11 @@ export function TrainerPanel({
               cx={192}
               cy={y}
               r={7}
-              fill={lit ? '#dc2626' : '#1f2937'}
-              stroke={lit ? '#fca5a5' : '#475569'}
+              fill={lit ? '#06b6d4' : '#1f2937'}
+              stroke={lit ? '#22d3ee' : '#475569'}
               strokeWidth={1.5}
             />
-            <text x={232} y={y + 4} fill={lit ? '#fca5a5' : '#64748b'} fontSize={11} fontWeight="600" fontFamily="monospace">
+            <text x={232} y={y + 4} fill={lit ? '#22d3ee' : '#64748b'} fontSize={11} fontWeight="600" fontFamily="monospace">
               {lit ? 'On' : 'Off'}
             </text>
             {renderTerminal(id, `LED ${i + 1} input`)}

@@ -137,7 +137,7 @@ function DipPinout({ info }: { info: IcInfo }) {
         })}
       </svg>
       <p className="text-xs text-slate-500 text-center">
-        Vcc <span className="text-red-400">●</span>  GND <span className="text-blue-400">●</span>
+        Vcc · GND
       </p>
     </div>
   );
@@ -195,7 +195,7 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
             <h2 className="text-base font-semibold tracking-tight text-slate-100">{info.title}</h2>
             <p className="text-xs text-slate-500">{info.package}</p>
           </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-200">×</button>
+          <button onClick={onClose} className="btn-delete">×</button>
         </div>
 
         <div className="p-4 border-b border-slate-700">
@@ -222,7 +222,7 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
               onClick={() => setTab(t.id as any)}
               className={`px-4 py-2 text-xs border-b-2 border-t transition-colors ${
                 tab === t.id
-                  ? 'border-accent text-accent bg-slate-800/50'
+                  ? 'border-accent text-slate-100'
                   : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
             >

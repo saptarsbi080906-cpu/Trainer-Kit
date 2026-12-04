@@ -99,10 +99,6 @@ export function SevenSegmentDisplay({
       {/* Segment labels */}
       <text x={cx} y={y0 - 14} textAnchor="middle" fill="#64748b" fontSize={9} fontFamily="monospace" fontWeight="600">7-SEG</text>
 
-      {/* Power indicator */}
-      <circle cx={x0 - 14} cy={y0 - 14} r={5} fill={powered ? '#10b981' : '#334155'} stroke="#475569" strokeWidth={1} />
-      <text x={x0 - 14} y={y0 - 11} textAnchor="middle" fill="#0f172a" fontSize={8} fontWeight="700">•</text>
-
       {/* Pin labels below */}
       <text x={x0 + 6} y={y1 + 14} fill="#64748b" fontSize={8} fontFamily="monospace" fontWeight="600">a b c d e f g dp</text>
 
@@ -117,7 +113,7 @@ export function SevenSegmentDisplay({
             onViewDatasheet(ic.id, '7SEG-DISPLAY');
           }}
         >
-          <circle cx={x1 + 4} cy={y0 - 14} r={5} fill="#334155" />
+          <circle cx={x1 + 4} cy={y0 - 14} r={4} fill="#334155" />
           <circle cx={x1 + 4} cy={y0 - 14} r={2} fill="#94a3b8" />
         </g>
       )}
@@ -131,8 +127,13 @@ export function SevenSegmentDisplay({
           onDelete(ic.id);
         }}
       >
-        <circle cx={x1 + 14} cy={y0 - 14} r={5} fill="#334155" />
-        <text x={x1 + 14} y={y0 - 11} textAnchor="middle" fill="#fca5a5" fontSize={8} fontWeight="700">×</text>
+        <circle cx={x1 + 14} cy={y0 - 14} r={4} fill="#334155" />
+        <path
+          d={`M ${x1 + 12} ${y0 - 16} L ${x1 + 16} ${y0 - 12} M ${x1 + 16} ${y0 - 16} L ${x1 + 12} ${y0 - 12}`}
+          stroke="#94a3b8"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
       </g>
     </g>
   );
