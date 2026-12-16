@@ -33,7 +33,7 @@ import type {
 } from './engine/types.ts';
 import { icPinId } from './engine/types.ts';
 
-const WIRE_COLORS = ['#06b6d4'];
+const WIRE_COLORS = ['#06b6d4', '#ef4444', '#facc15', '#a3e635', '#f1f5f9', '#0f172a'];
 
 // Six logic switches (A-F). Defined once so every place stays in sync.
 type Switches = [boolean, boolean, boolean, boolean, boolean, boolean];
@@ -110,6 +110,7 @@ export function App() {
   const [saved] = useState<SavedCircuit>(loadSavedCircuit);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const headerRef = useRef<HTMLDivElement | null>(null);
   const nextIdRef = useRef(nextIdAfter(saved));
   const clockDriverRef = useRef<ClockDriver | null>(null);
   const stepLockRef = useRef(false);
@@ -134,6 +135,7 @@ export function App() {
   const [wires, setWires] = useState<Wire[]>(saved.wires);
 
   const [wireColor, setWireColor] = useState(WIRE_COLORS[0]);
+  const [wireColorOpen, setWireColorOpen] = useState(false);
   const [wireStart, setWireStart] = useState<NodeId | null>(null);
   const [selectedWire, setSelectedWire] = useState<string | null>(null);
   const [hoveredWire, setHoveredWire] = useState<string | null>(null);
@@ -305,10 +307,20 @@ export function App() {
       if (t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable)) return;
       handleKeyDown(e);
     };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (wireColorOpen && target && !headerRef.current?.contains(target)) {
+        setWireColorOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('click', onClick);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedWire]);
+  }, [selectedWire, wireColorOpen]);
 
   const getNodeLevel = (node: NodeId): LogicLevel => {
     if (!powerOn) return 'LOW';
@@ -757,9 +769,9 @@ export function App() {
         : null;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="h-[100dvh] bg-slate-950 text-slate-100 flex flex-col overflow-hidden">
       {/* Top Bar */}
-      <header className="border-b border-slate-800 bg-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header ref={headerRef} className="border-b border-slate-800 bg-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-sm font-semibold tracking-tight text-slate-100">
             Digital Logic Trainer
@@ -769,14 +781,78 @@ export function App() {
           </span>
         </div>
 
-        {/* Wire color (single accent) */}
-        <div className="flex items-center gap-2">
+        {/* Wire color selector */}
+        <div className="relative flex items-center gap-2">
           <button
             type="button"
             aria-label="Wire color"
-            onClick={() => setWireColor('#06b6d4')}
-            className="w-3 h-3 rounded-full border border-slate-700 bg-[#06b6d4]"
-          />
+            aria-expanded={wireColorOpen}
+            onClick={() => setWireColorOpen(!wireColorOpen)}
+            className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:border-slate-600 hover:bg-slate-800 transition-colors"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full border border-slate-700"
+              style={{ backgroundColor: wireColor }}
+            />
+            <span className="ml-1">{wireColor === '#06b6d4' ? 'Cyan' : wireColor === '#ef4444' ? 'Red' : wireColor === '#facc15' ? 'Yellow' : wireColor === '#a3e635' ? 'Green' : wireColor === '#f1f5f9' ? 'White' : 'Black'}</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="ml-auto text-slate-500 shrink-0">
+              <polyline points="6 2 9 5 6 8" />
+            </svg>
+          </button>
+
+          {wireColorOpen && (
+            <div className="absolute left-0 top-full mt-1.5 w-24 rounded-md border border-slate-700 bg-slate-900 shadow-lg py-1 z-20">
+              {WIRE_COLORS.map((color) => {
+                const label =
+                  color === '#06b6d4'
+                    ? 'Cyan'
+                    : color === '#ef4444'
+                      ? 'Red'
+                      : color === '#facc15'
+                        ? 'Yellow'
+                        : color === '#a3e635'
+                          ? 'Green'
+                          : color === '#f1f5f9'
+                            ? 'White'
+                            : 'Black';
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setWireColor(color);
+                      setWireColorOpen(false);
+                    }}
+                    className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs transition-colors ${
+                      color === wireColor ? 'bg-slate-800 text-slate-100' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-slate-600"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span>{label}</span>
+                    {color === wireColor && (
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="ml-auto text-accent"
+                      >
+                        <polyline points="2 6 6 10 10 2" />
+                      </svg>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <button type="button" onClick={handleClearBoard} className="btn-ctrl">
@@ -840,8 +916,8 @@ export function App() {
       </header>
 
       {/* Main Workspace */}
-      <main className="flex-1 flex flex-col lg:flex-row items-stretch gap-4 p-4 max-w-[1440px] w-full mx-auto">
-        <div className="flex-1 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-2 min-w-0">
+      <main className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch gap-4 p-4 max-w-[1440px] w-full mx-auto">
+        <div className="flex-1 min-h-0 flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-2 min-w-0">
           <svg
             ref={svgRef}
             data-testid="trainer-svg"

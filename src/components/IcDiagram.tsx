@@ -364,14 +364,16 @@ function JkDiagram({
         )}
         {clr1 && (
           <g>
-            <line x1={180} y1={20} x2={180} y2={40} stroke={levelColor(pinLvl(clr1), isFloating(clr1, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            {trace(180, 20, 180, 54, levelColor(pinLvl(clr1), isFloating(clr1, fp)))}
+            <pinDot x={180} y={20} color={levelColor(pinLvl(clr1), isFloating(clr1, fp))} />
             <text x={186} y={14} textAnchor="start" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(clr1), isFloating(clr1, fp))} fontWeight="600">{clr1}</text>
             <text x={186} y={6} textAnchor="start" fontSize="9" fontFamily="monospace" fill="#94a3b8">CLR</text>
           </g>
         )}
         {pre2 && (
           <g>
-            <line x1={370} y1={20} x2={370} y2={40} stroke={levelColor(pinLvl(pre2), isFloating(pre2, fp))} strokeWidth="2" marker-end="url(#arrowJk)" />
+            {trace(370, 20, 370, 54, levelColor(pinLvl(pre2), isFloating(pre2, fp)))}
+            <pinDot x={370} y={20} color={levelColor(pinLvl(pre2), isFloating(pre2, fp))} />
             <text x={376} y={14} textAnchor="start" fontSize="10" fontFamily="monospace" fill={levelColor(pinLvl(pre2), isFloating(pre2, fp))} fontWeight="600">{pre2}</text>
             <text x={376} y={6} textAnchor="start" fontSize="9" fontFamily="monospace" fill="#94a3b8">PRE</text>
           </g>
@@ -704,9 +706,115 @@ function TimingTraces({ timing }: { timing: { signals: string[]; samples: Array<
   );
 }
 
+// Triple 3-input gate diagram (e.g. 7410). Gates stacked vertically with
+// three inputs (A, B, C) on the left and one output (Y) on the right.
+function TripleGateDiagram({
+  info,
+  pinLevels,
+  floatingPins,
+}: IcDiagramProps) {
+  const gate = info.diagram.gate ?? 'NAND';
+  const fp = floatingPins ?? [];
+  const g1a = pinNum(info, '1A');
+  const g1b = pinNum(info, '1B');
+  const g1c = pinNum(info, '1C');
+  const g1y = pinNum(info, '1Y');
+  const g2a = pinNum(info, '2A');
+  const g2b = pinNum(info, '2B');
+  const g2c = pinNum(info, '2C');
+  const g2y = pinNum(info, '2Y');
+  const g3a = pinNum(info, '3A');
+  const g3b = pinNum(info, '3B');
+  const g3c = pinNum(info, '3C');
+  const g3y = pinNum(info, '3Y');
+  const gates = [
+    { i: 0, a: g1a, b: g1b, c: g1c, y: g1y },
+    { i: 1, a: g2a, b: g2b, c: g2c, y: g2y },
+    { i: 2, a: g3a, b: g3b, c: g3c, y: g3y },
+  ];
+  const cx = 210;
+  const gateW = 56;
+  const gateH = 48;
+  const gap = 104;
+  const startY = 68;
+  const pinLvl = (pin: number | null): LogicLevel => {
+    if (!pin || !pinLevels) return 'Z';
+    return pinLevels[pin] ?? 'Z';
+  };
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <svg width="420" height="360" viewBox="0 0 420 360" className="text-slate-500">
+        <defs>
+          <marker id="arrowTg" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <polygon points="0 0, 9 4.5, 0 9" fill="#06b6d4" />
+          </marker>
+        </defs>
+        <dipBody x={40} y={14} w={340} h={290} pin1={true} />
+        <text x={210} y={32} textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="800" fill="#94a3b8">
+          14-PIN DIP
+        </text>
+        {/* GND (pin 7) and VCC (pin 14) labels on the body sides */}
+        <text x={46} y={184} fontSize="9" fontFamily="monospace" fill="#64748b">7 GND</text>
+        <text x={374} y={184} fontSize="9" fontFamily="monospace" textAnchor="end" fill="#64748b">
+          14 VCC
+        </text>
+        {gates.map((g, gi) => {
+          const y = startY + gi * gap;
+          const aPin = g.a ?? 0;
+          const bPin = g.b ?? 0;
+          const cPin = g.c ?? 0;
+          const yPin = g.y ?? 0;
+          const aLvl = pinLvl(aPin);
+          const bLvl = pinLvl(bPin);
+          const cLvl = pinLvl(cPin);
+          const yLvl = pinLvl(yPin);
+          const aFloat = isFloating(aPin, fp);
+          const bFloat = isFloating(bPin, fp);
+          const cFloat = isFloating(cPin, fp);
+          const yFloat = isFloating(yPin, fp);
+          const ac = levelColor(aLvl, aFloat);
+          const bc = levelColor(bLvl, bFloat);
+          const cc = levelColor(cLvl, cFloat);
+          const yc = levelColor(yLvl, yFloat);
+          return (
+            <g key={gi}>
+              {/* Inputs A, B, C stacked on the left of the gate */}
+              <g>
+                {trace(aPin ? 80 : 90, y - 24, cx - 28, y - 24, ac)}
+                <pinDot x={80} y={y - 24} color={ac} />
+                <text x={74} y={y - 20} textAnchor="end" fontSize="9" fontFamily="monospace" fill={ac} fontWeight="700">{aPin}</text>
+                <text x={80} y={y - 34} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">A</text>
+                {trace(bPin ? 80 : 90, y, cx - 28, y, bc)}
+                <pinDot x={80} y={y} color={bc} />
+                <text x={74} y={y + 4} textAnchor="end" fontSize="9" fontFamily="monospace" fill={bc} fontWeight="700">{bPin}</text>
+                <text x={80} y={y - 10} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">B</text>
+                {trace(cPin ? 80 : 90, y + 24, cx - 28, y + 24, cc)}
+                <pinDot x={80} y={y + 24} color={cc} />
+                <text x={74} y={y + 28} textAnchor="end" fontSize="9" fontFamily="monospace" fill={cc} fontWeight="700">{cPin}</text>
+                <text x={80} y={y + 14} textAnchor="end" fontSize="8" fontFamily="monospace" fill="#64748b">C</text>
+              </g>
+              <g transform={`translate(${cx},${y})`}>
+                {gateSymbol({ x: 0, y: 0, w: gateW, h: gateH, gate })}
+              </g>
+              <g>
+                {trace(cx + gateW * 0.92, y, cx + gateW + 44, y, yc)}
+                <pinDot x={cx + gateW + 44} y={y} color={yc} />
+                <text x={cx + gateW + 50} y={y + 4} fontSize="9" fontFamily="monospace" fill={yc} fontWeight="700">{yPin}</text>
+                <text x={cx + gateW + 50} y={y + 14} fontSize="8" fontFamily="monospace" fill="#64748b">Y</text>
+              </g>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="text-xs text-slate-500 text-center tracking-tight">{gate} gates · pin numbers from IC pinout</p>
+    </div>
+  );
+}
+
 export function IcDiagram({ info, pinLevels, icState, floatingPins, timing }: IcDiagramProps) {
   const kind = info.diagram.kind;
   if (kind === 'quad-gate') return <QuadGateDiagram info={info} pinLevels={pinLevels} floatingPins={floatingPins} />;
+  if (kind === 'triple-gate') return <TripleGateDiagram info={info} pinLevels={pinLevels} floatingPins={floatingPins} />;
   if (kind === 'dff') return <DffDiagram info={info} pinLevels={pinLevels} icState={icState} floatingPins={floatingPins} timing={timing} />;
   if (kind === 'decade-counter') return <DecadeCounterDiagram info={info} pinLevels={pinLevels} icState={icState} floatingPins={floatingPins} timing={timing} />;
   if (kind === 'jkff') return <JkDiagram info={info} pinLevels={pinLevels} icState={icState} floatingPins={floatingPins} timing={timing} />;

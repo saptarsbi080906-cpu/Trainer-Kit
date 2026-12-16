@@ -51,6 +51,7 @@ export function Breadboard({
         onMouseLeave={() => onHoleHover(null)}
       >
         <title>{title}</title>
+        {/* Hole highlight ring */}
         {(sameNet || isStart || isHovered) && (
           <circle
             cx={cx}
@@ -61,15 +62,23 @@ export function Breadboard({
             pointerEvents="none"
           />
         )}
-        <rect
-          x={cx - 4}
-          y={cy - 4}
-          width={8}
-          height={8}
-          rx={1.5}
-          fill="#1e293b"
+        {/* Hole rim */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={4}
+          fill="#0f172a"
+          stroke="#64748b"
+          strokeWidth={0.8}
+        />
+        {/* Spring contact inside hole */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={2}
+          fill="#475569"
           stroke={isStart ? '#facc15' : '#94a3b8'}
-          strokeWidth={isStart ? 1.5 : 0.7}
+          strokeWidth={isStart ? 1.5 : 0.5}
         />
       </g>
     );
@@ -77,19 +86,31 @@ export function Breadboard({
 
   return (
     <g>
-      {/* Breadboard plastic body */}
+      {/* Breadboard phenolic body - warm off-white plastic */}
       <rect
         x={410}
         y={33 + BOARD_OFFSET_Y}
         width={1109}
         height={410}
         rx={10}
-        fill="#f1f5f9"
-        stroke="#cbd5e1"
+        fill="#f8fafc"
+        stroke="#94a3b8"
         strokeWidth={2}
       />
+      {/* Body bevel edge */}
+      <rect
+        x={411}
+        y={34 + BOARD_OFFSET_Y}
+        width={1107}
+        height={408}
+        rx={9}
+        fill="none"
+        stroke="#e2e8f0"
+        strokeWidth={1}
+        opacity={0.6}
+      />
 
-      {/* Power rail stripe lines */}
+      {/* Power rail stripes - red (+) and blue (−) */}
       {ALL_RAIL_ROWS.map((r) => {
         const y = RAIL_Y[r.id];
         return (
@@ -99,15 +120,16 @@ export function Breadboard({
               y1={y + (r.isPos ? -10 : 10)}
               x2={colToX(COLS) + 10}
               y2={y + (r.isPos ? -10 : 10)}
-              stroke={r.isPos ? '#ef4444' : '#3b82f6'}
+              stroke={r.isPos ? '#dc2626' : '#2563eb'}
               strokeWidth={2}
             />
             <text
               x={418}
               y={y + 6}
-              fill={r.isPos ? '#dc2626' : '#2563eb'}
-              fontSize={18}
-              fontWeight={720}
+              fill={r.isPos ? '#b91c1c' : '#1d4ed8'}
+              fontSize={16}
+              fontWeight={700}
+              fontFamily="monospace"
             >
               {r.label}
             </text>
@@ -123,15 +145,15 @@ export function Breadboard({
         );
       })}
 
-      {/* Center DIP trough/gap */}
+      {/* Center DIP trough - recessed gap */}
       <rect
         x={425}
         y={222 + BOARD_OFFSET_Y}
         width={1078}
         height={20}
         rx={3}
-        fill="#cbd5e1"
-        stroke="#94a3b8"
+        fill="#e2e8f0"
+        stroke="#cbd5e1"
         strokeWidth={0.8}
       />
 
@@ -141,9 +163,10 @@ export function Breadboard({
           key={row}
           x={425}
           y={ROW_Y[row] + 4}
-          fill="#475569"
-          fontSize={13}
-          fontWeight={720}
+          fill="#64748b"
+          fontSize={12}
+          fontWeight={600}
+          fontFamily="monospace"
           textAnchor="middle"
         >
           {row}
@@ -155,10 +178,10 @@ export function Breadboard({
         const x = colToX(col);
         return (
           <g key={`lbl-${col}`}>
-            <text x={x} y={106 + BOARD_OFFSET_Y} fill="#64748b" fontSize={13} fontWeight={600} textAnchor="middle">
+            <text x={x} y={106 + BOARD_OFFSET_Y} fill="#94a3b8" fontSize={11} fontWeight={600} fontFamily="monospace" textAnchor="middle">
               {col}
             </text>
-            <text x={x} y={362 + BOARD_OFFSET_Y} fill="#64748b" fontSize={13} fontWeight={600} textAnchor="middle">
+            <text x={x} y={362 + BOARD_OFFSET_Y} fill="#94a3b8" fontSize={11} fontWeight={600} fontFamily="monospace" textAnchor="middle">
               {col}
             </text>
           </g>
@@ -180,10 +203,10 @@ export function Breadboard({
           width={6 * COL_STEP + 20}
           height={ROW_Y.f - ROW_Y.e - 4}
           rx={4}
-          fill="#38bdf8"
-          fillOpacity={0.28}
-          stroke="#0284c7"
-          strokeWidth={2}
+          fill="#06b6d4"
+          fillOpacity={0.15}
+          stroke="#06b6d4"
+          strokeWidth={1.5}
           strokeDasharray="4 3"
           pointerEvents="none"
         />

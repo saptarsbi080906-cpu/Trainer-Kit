@@ -75,31 +75,34 @@ export function SevenSegmentDisplay({
       }}
       onContextMenu={handleContextMenu}
     >
-      {/* Display bezel */}
-      <rect x={x0 - 8} y={y0 - 8} width={w + 16} height={h + 16} rx={10} fill="#0f172a" stroke="#475569" strokeWidth={2} />
-      <rect x={x0} y={y0} width={w} height={h} rx={6} fill="#020617" stroke="#334155" strokeWidth={1} />
+      {/* Display bezel - black plastic housing */}
+      <rect x={x0 - 10} y={y0 - 10} width={w + 20} height={h + 20} rx={12} fill="#020617" stroke="#475569" strokeWidth={2} />
+      {/* Bezel inner edge */}
+      <rect x={x0 - 8} y={y0 - 8} width={w + 16} height={h + 16} rx={10} fill="none" stroke="#1e293b" strokeWidth={1} opacity={0.6} />
+      {/* Display window - dark glass */}
+      <rect x={x0} y={y0} width={w} height={h} rx={6} fill="#0f172a" stroke="#334155" strokeWidth={1} />
 
       {/* Segment a (top horizontal) */}
-      <rect x={x0 + t} y={y0} width={w - 2 * t} height={t} rx={2} fill={a ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={a ? 1 : 0.3} />
+      <rect x={x0 + t} y={y0} width={w - 2 * t} height={t} rx={2} fill={a ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={a ? 1 : 0.2} />
       {/* Segment b (top-right vertical) */}
-      <rect x={x1 - t} y={y0 + t} width={t} height={ym - y0 - t} rx={2} fill={b ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={b ? 1 : 0.3} />
+      <rect x={x1 - t} y={y0 + t} width={t} height={ym - y0 - t} rx={2} fill={b ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={b ? 1 : 0.2} />
       {/* Segment c (bottom-right vertical) */}
-      <rect x={x1 - t} y={ym} width={t} height={y1 - ym - t} rx={2} fill={c ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={c ? 1 : 0.3} />
+      <rect x={x1 - t} y={ym} width={t} height={y1 - ym - t} rx={2} fill={c ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={c ? 1 : 0.2} />
       {/* Segment d (bottom horizontal) */}
-      <rect x={x0 + t} y={y1 - t} width={w - 2 * t} height={t} rx={2} fill={d ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={d ? 1 : 0.3} />
+      <rect x={x0 + t} y={y1 - t} width={w - 2 * t} height={t} rx={2} fill={d ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={d ? 1 : 0.2} />
       {/* Segment e (bottom-left vertical) */}
-      <rect x={x0} y={ym} width={t} height={y1 - ym - t} rx={2} fill={e ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={e ? 1 : 0.3} />
+      <rect x={x0} y={ym} width={t} height={y1 - ym - t} rx={2} fill={e ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={e ? 1 : 0.2} />
       {/* Segment f (top-left vertical) */}
-      <rect x={x0} y={y0 + t} width={t} height={ym - y0 - t} rx={2} fill={f ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={f ? 1 : 0.3} />
+      <rect x={x0} y={y0 + t} width={t} height={ym - y0 - t} rx={2} fill={f ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={f ? 1 : 0.2} />
       {/* Segment g (middle horizontal) */}
-      <rect x={x0 + t} y={ym - t / 2} width={w - 2 * t} height={t} rx={2} fill={g ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={g ? 1 : 0.3} />
+      <rect x={x0 + t} y={ym - t / 2} width={w - 2 * t} height={t} rx={2} fill={g ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={g ? 1 : 0.2} />
       {/* Segment dp (decimal point) */}
-      <circle cx={x1 + 6} cy={y1 - 10} r={4} fill={dp ? '#ef4444' : '#1f2937'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={dp ? 1 : 0.3} />
+      <circle cx={x1 + 6} cy={y1 - 10} r={4} fill={dp ? '#dc2626' : '#1e1e1e'} stroke={powered ? '#475569' : '#334155'} strokeWidth={1} opacity={dp ? 1 : 0.2} />
 
-      {/* Segment labels */}
+      {/* Segment labels - quiet */}
       <text x={cx} y={y0 - 14} textAnchor="middle" fill="#64748b" fontSize={9} fontFamily="monospace" fontWeight="600">7-SEG</text>
 
-      {/* Pin labels below */}
+      {/* Pin labels below - quiet */}
       <text x={x0 + 6} y={y1 + 14} fill="#64748b" fontSize={8} fontFamily="monospace" fontWeight="600">a b c d e f g dp</text>
 
       {/* Info / datasheet button */}

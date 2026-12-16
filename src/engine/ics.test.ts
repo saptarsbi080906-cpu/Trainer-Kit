@@ -77,6 +77,35 @@ describe('IC truth tables', () => {
       expect(def.evaluate({ [inPin]: 'HIGH' })[outPin]).toBe('LOW');
     }
   });
+
+  it('7410 Triple 3-Input NAND matches NAND truth table across all 3 gates', () => {
+    const def = IC_DEFINITIONS['7410'];
+    expect(def).toBeDefined();
+    expect(def.pinCount).toBe(14);
+    expect(def.vccPin).toBe(14);
+    expect(def.gndPin).toBe(7);
+
+    const gates: Array<[number, number, number, number]> = [
+      [1, 2, 3, 4],   // 1A,1B,1C -> 1Y
+      [5, 6, 8, 9],   // 2A,2B,2C -> 2Y
+      [10, 11, 12, 13], // 3A,3B,3C -> 3Y
+    ];
+    for (const [pa, pb, pc, py] of gates) {
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            const inputs: Record<number, BitLevel> = {
+              [pa]: a ? 'HIGH' : 'LOW',
+              [pb]: b ? 'HIGH' : 'LOW',
+              [pc]: c ? 'HIGH' : 'LOW',
+            };
+            const out = def.evaluate(inputs);
+            expect(out[py]).toBe(!(a && b && c) ? 'HIGH' : 'LOW');
+          }
+        }
+      }
+    }
+  });
 });
 
 describe('simulator acceptance scenarios', () => {

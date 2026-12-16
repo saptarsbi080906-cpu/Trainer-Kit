@@ -13,7 +13,7 @@ export interface IcFunctionTable {
 }
 
 export interface IcDiagram {
-  kind: 'quad-gate' | 'dff' | 'decade-counter' | 'jkff';
+  kind: 'quad-gate' | 'triple-gate' | 'dff' | 'decade-counter' | 'jkff';
   gate?: 'NAND' | 'NOR' | 'NOT' | 'AND' | 'OR' | 'XOR';
 }
 
@@ -59,6 +59,30 @@ export const IC_INFO: Record<string, IcInfo> = {
       'Floating TTL inputs read HIGH.',
     ],
     diagram: { kind: 'quad-gate', gate: 'NAND' },
+  }),
+  '7410': fromDef('7410', {
+    title: '7410 Triple 3-Input NAND Gate',
+    description: 'Three independent 3-input NAND gates. Each output is LOW only when all three inputs are HIGH.',
+    package: '14-pin DIP',
+    functionTable: {
+      headers: ['A', 'B', 'C', 'Y (NAND)'],
+      rows: [
+        ['LOW', 'LOW', 'LOW', 'HIGH'],
+        ['LOW', 'LOW', 'HIGH', 'HIGH'],
+        ['LOW', 'HIGH', 'LOW', 'HIGH'],
+        ['LOW', 'HIGH', 'HIGH', 'HIGH'],
+        ['HIGH', 'LOW', 'LOW', 'HIGH'],
+        ['HIGH', 'LOW', 'HIGH', 'HIGH'],
+        ['HIGH', 'HIGH', 'LOW', 'HIGH'],
+        ['HIGH', 'HIGH', 'HIGH', 'LOW'],
+      ],
+    },
+    notes: [
+      'Pin 14 = VCC, Pin 7 = GND.',
+      'Floating TTL inputs read HIGH.',
+      'Gates: 1A/1B/1C→1Y (pins 1,2,3→4), 2A/2B/2C→2Y (pins 5,6,8→9), 3A/3B/3C→3Y (pins 10,11,12→13).',
+    ],
+    diagram: { kind: 'triple-gate', gate: 'NAND' },
   }),
   '7402': fromDef('7402', {
     title: '7402 Quad 2-Input NOR Gate',

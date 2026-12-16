@@ -185,9 +185,9 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div
-        className="relative z-10 w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-xl max-h-[90vh] flex flex-col m-4"
+        className="relative z-10 w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-xl max-h-[90vh] flex flex-col m-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b border-slate-700 flex items-center justify-between">
@@ -195,7 +195,7 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
             <h2 className="text-base font-semibold tracking-tight text-slate-100">{info.title}</h2>
             <p className="text-xs text-slate-500">{info.package}</p>
           </div>
-          <button onClick={onClose} className="btn-delete">×</button>
+          <button onClick={onClose} className="btn-delete text-slate-400 hover:text-slate-100">✕</button>
         </div>
 
         <div className="p-4 border-b border-slate-700">
@@ -222,8 +222,8 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
               onClick={() => setTab(t.id as any)}
               className={`px-4 py-2 text-xs border-b-2 border-t transition-colors ${
                 tab === t.id
-                  ? 'border-accent text-slate-100'
-                  : 'border-transparent text-slate-500 hover:text-slate-300'
+                  ? 'border-accent text-slate-100 bg-slate-800/50'
+                  : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-slate-800/30'
               }`}
             >
               {t.label}
@@ -239,7 +239,7 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
                 <thead>
                   <tr>
                     {info.functionTable.headers.map((h) => (
-                      <th key={h} className="px-3 py-2 border border-slate-700 bg-slate-800 text-slate-300 font-semibold text-xs">
+                      <th key={h} className="px-3 py-2 border border-slate-700 bg-slate-800 text-slate-300 font-semibold text-xs tracking-tight">
                         {h}
                       </th>
                     ))}
@@ -251,7 +251,7 @@ export function IcInfoCard({ icId, instanceId, sim, timing, isOpen, onClose }: I
                       {row.map((cell, ci) => (
                         <td
                           key={ci}
-                          className="px-3 py-2 border border-slate-700 text-sm text-slate-300 bg-slate-900/50"
+                          className="px-3 py-2 border border-slate-700 text-sm text-slate-300 bg-slate-900/50 font-mono"
                         >
                           {cell}
                         </td>

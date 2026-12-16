@@ -30,6 +30,14 @@ function levelFill(level: LogicLevel): string {
   return '#0f172a';
 }
 
+function switchFill(isHigh: boolean): string {
+  return isHigh ? '#064e3b' : '#0f172a';
+}
+
+function switchStroke(isHigh: boolean): string {
+  return isHigh ? '#06b6d4' : '#475569';
+}
+
 export function TrainerPanel({
   powerOn,
   switches,
@@ -101,18 +109,29 @@ export function TrainerPanel({
           onTogglePower();
         }}
       >
+        {/* Rocker switch body */}
         <rect
           x={38}
           y={43}
           width={64}
           height={20}
-          rx={5}
-          fill={powerOn ? '#06b6d4' : '#334155'}
-          stroke={powerOn ? '#06b6d4' : '#475569'}
+          rx={10}
+          fill="#020617"
+          stroke="#475569"
           strokeWidth={1.5}
         />
-        <circle cx={powerOn ? 83 : 53} cy={53} r={6} fill={powerOn ? '#22d3ee' : '#94a3b8'} />
-        <text x={116} y={57} fill={powerOn ? '#22d3ee' : '#94a3b8'} fontSize={11} fontWeight="600">
+        {/* Rocker slider */}
+        <rect
+          x={powerOn ? 46 : 38}
+          y={43}
+          width={28}
+          height={20}
+          rx={10}
+          fill={powerOn ? '#06b6d4' : '#475569'}
+          stroke={powerOn ? '#0891b2' : '#334155'}
+          strokeWidth={1}
+        />
+        <text x={116} y={57} fill={powerOn ? '#06b6d4' : '#64748b'} fontSize={11} fontWeight="600">
           {powerOn ? 'On' : 'Off'}
         </text>
       </g>
@@ -149,22 +168,34 @@ export function TrainerPanel({
                 onToggleSwitch(i);
               }}
             >
+              {/* Toggle body */}
               <rect
                 x={125}
                 y={y - 8}
                 width={95}
                 height={18}
-                rx={4}
-                fill={isHigh ? '#064e3b' : '#0f172a'}
-                stroke={isHigh ? '#06b6d4' : '#475569'}
+                rx={9}
+                fill="#020617"
+                stroke="#475569"
+                strokeWidth={1.5}
+              />
+              {/* Toggle slider */}
+              <rect
+                x={isHigh ? 180 : 125}
+                y={y - 8}
+                width={40}
+                height={18}
+                rx={9}
+                fill={isHigh ? '#06b6d4' : '#475569'}
+                stroke={isHigh ? '#0891b2' : '#334155'}
+                strokeWidth={1}
               />
               <text
-                x={170}
+                x={isHigh ? 192 : 145}
                 y={y + 5.5}
-                textAnchor="middle"
-                fill={isHigh ? '#dcfce7' : '#94a3b8'}
-                fontSize={11}
-                fontWeight="600"
+                fill={isHigh ? '#020617' : '#cbd5e1'}
+                fontSize={10}
+                fontWeight="700"
                 fontFamily="monospace"
               >
                 {isHigh ? '1' : '0'}
@@ -202,17 +233,29 @@ export function TrainerPanel({
               onPointerCancel={() => onPulseRelease(i)}
               onClick={(e) => e.stopPropagation()}
             >
+              {/* Push button body */}
               <rect
                 x={36}
                 y={qY - 7}
                 width={138}
                 height={32}
+                rx={8}
+                fill="#020617"
+                stroke="#475569"
+                strokeWidth={1.5}
+              />
+              {/* Button cap */}
+              <rect
+                x={38}
+                y={qY - 5}
+                width={134}
+                height={28}
                 rx={6}
-                fill={pressed ? '#064e3b' : '#0f172a'}
+                fill={pressed ? '#064e3b' : '#1e293b'}
                 stroke={pressed ? '#06b6d4' : '#475569'}
                 strokeWidth={1.5}
               />
-              <circle cx={52} cy={qY + 9} r={5} fill={pressed ? '#22d3ee' : '#64748b'} />
+              <circle cx={54} cy={qY + 9} r={5} fill={pressed ? '#22d3ee' : '#64748b'} />
               <text x={106} y={qY + 14} textAnchor="middle" fill="#e2e8f0" fontSize={11} fontWeight="600" fontFamily="monospace">
                 Pulse {i + 1}
               </text>
@@ -270,10 +313,23 @@ export function TrainerPanel({
               y={388}
               width={52}
               height={18}
-              rx={4}
-              fill={selected ? '#06b6d4' : '#0f172a'}
-              stroke={selected ? '#06b6d4' : '#475569'}
+              rx={6}
+              fill="#020617"
+              stroke="#475569"
+              strokeWidth={1.5}
             />
+            {selected && (
+              <rect
+                x={bx + 2}
+                y={390}
+                width={48}
+                height={14}
+                rx={4}
+                fill="#06b6d4"
+                stroke="#0891b2"
+                strokeWidth={1}
+              />
+            )}
             <text
               x={bx + 26}
               y={401}
@@ -303,10 +359,35 @@ export function TrainerPanel({
           y={416}
           width={88}
           height={22}
-          rx={5}
-          fill={clockRunning ? '#334155' : '#064e3b'}
-          stroke={clockRunning ? '#64748b' : '#06b6d4'}
+          rx={6}
+          fill="#020617"
+          stroke="#475569"
+          strokeWidth={1.5}
         />
+        {clockRunning && (
+          <rect
+            x={58}
+            y={418}
+            width={84}
+            height={18}
+            rx={4}
+            fill="#334155"
+            stroke="#64748b"
+            strokeWidth={1}
+          />
+        )}
+        {!clockRunning && (
+          <rect
+            x={58}
+            y={418}
+            width={84}
+            height={18}
+            rx={4}
+            fill="#064e3b"
+            stroke="#06b6d4"
+            strokeWidth={1}
+          />
+        )}
         <text x={95} y={432} textAnchor="middle" fill="#e2e8f0" fontSize={11} fontWeight="600" fontFamily="monospace">
           {clockRunning ? 'Stop' : 'Start'}
         </text>
@@ -325,9 +406,20 @@ export function TrainerPanel({
           y={416}
           width={86}
           height={22}
-          rx={5}
+          rx={6}
+          fill="#020617"
+          stroke="#475569"
+          strokeWidth={1.5}
+        />
+        <rect
+          x={162}
+          y={418}
+          width={82}
+          height={18}
+          rx={4}
           fill="#0f172a"
           stroke="#06b6d4"
+          strokeWidth={1}
         />
         <text x={200} y={432} textAnchor="middle" fill="#e0f2fe" fontSize={11} fontWeight="600" fontFamily="monospace">
           Single step
@@ -348,13 +440,16 @@ export function TrainerPanel({
             <text x={86} y={y + 4} fill="#cbd5e1" fontSize={11} fontWeight="600" fontFamily="monospace">
               LED {i + 1}
             </text>
+            {/* LED bezel */}
+            <circle cx={192} cy={y} r={7} fill="#020617" stroke="#475569" strokeWidth={1.5} />
+            {/* LED lens */}
             <circle
               cx={192}
               cy={y}
-              r={7}
-              fill={lit ? '#06b6d4' : '#1f2937'}
-              stroke={lit ? '#22d3ee' : '#475569'}
-              strokeWidth={1.5}
+              r={5}
+              fill={lit ? '#06b6d4' : '#0f172a'}
+              stroke={lit ? '#22d3ee' : '#334155'}
+              strokeWidth={1}
             />
             <text x={232} y={y + 4} fill={lit ? '#22d3ee' : '#64748b'} fontSize={11} fontWeight="600" fontFamily="monospace">
               {lit ? 'On' : 'Off'}

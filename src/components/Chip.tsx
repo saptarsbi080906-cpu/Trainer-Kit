@@ -31,6 +31,8 @@ export function Chip({
   const height = ROW_Y.f - ROW_Y.e - 8;
 
   const strokeColor = !powerOn ? '#475569' : powered ? '#10b981' : '#f59e0b';
+  const bodyFill = '#020617';
+  const pinFill = '#94a3b8';
 
   const handleContextMenu = (e: React.PointerEvent<SVGGElement>) => {
     e.preventDefault();
@@ -59,70 +61,87 @@ export function Chip({
       }}
       onContextMenu={handleContextMenu}
     >
-      {/* Pins top (N..half+1) and bottom (1..half) */}
+      {/* Pins top (N..half+1) and bottom (1..half) - DIP leads protruding from body */}
       {Array.from({ length: half }, (_, i) => {
         const px = colToX(ic.startCol + i);
         return (
           <g key={i} pointerEvents="none">
+            {/* Top pins - protrude above body */}
             <rect
-              x={px - 3}
-              y={ROW_Y.e - 3}
-              width={6}
-              height={9}
-              rx={1}
-              fill="#94a3b8"
+              x={px - 2}
+              y={ROW_Y.e - 7}
+              width={4}
+              height={11}
+              rx={0.5}
+              fill="#64748b"
               stroke="#475569"
-              strokeWidth={0.6}
+              strokeWidth={0.5}
             />
+            {/* Bottom pins - protrude below body */}
             <rect
-              x={px - 3}
-              y={ROW_Y.f - 6}
-              width={6}
-              height={9}
-              rx={1}
-              fill="#94a3b8"
+              x={px - 2}
+              y={ROW_Y.f - 4}
+              width={4}
+              height={11}
+              rx={0.5}
+              fill="#64748b"
               stroke="#475569"
-              strokeWidth={0.6}
+              strokeWidth={0.5}
             />
 
           </g>
         );
       })}
 
-      {/* DIP body */}
+      {/* DIP body - plastic package with subtle depth */}
       <rect
         x={x}
         y={y}
         width={width}
         height={height}
-        rx={4}
-        fill="#0f172a"
-        stroke={strokeColor}
+        rx={5}
+        fill="#020617"
+        stroke="#475569"
         strokeWidth={1.5}
       />
-
-      {/* Pin 1 orientation notch */}
-      <path
-        d={`M ${x} ${y + height / 2 - 6} A 6 6 0 0 1 ${x} ${y + height / 2 + 6}`}
-        fill="#334155"
+      {/* Body highlight edge for depth */}
+      <rect
+        x={x + 1}
+        y={y + 1}
+        width={width - 2}
+        height={height / 3}
+        rx={4}
+        fill="none"
+        stroke="#334155"
+        strokeWidth={0.5}
+        opacity={0.4}
       />
-      <circle cx={x + 10} cy={y + height - 7} r={1.5} fill="#94a3b8" />
 
-      {/* Chip label */}
+      {/* Pin 1 orientation notch (semicircle cutout on left edge) */}
+      <path
+        d={`M ${x} ${y + height / 2 - 5} A 5 5 0 0 1 ${x} ${y + height / 2 + 5} V ${y + height / 2 - 5} Z`}
+        fill="#0f172a"
+        stroke="#334155"
+        strokeWidth={0.5}
+      />
+      <circle cx={x + 12} cy={y + height - 8} r={1.5} fill="#64748b" />
+
+      {/* Chip label - part number stamped on body */}
       <text
         x={x + width / 2}
         y={y + height / 2 + 3}
         textAnchor="middle"
-        fill="#cbd5e1"
-        fontSize={9}
+        fill="#94a3b8"
+        fontSize={8}
         fontWeight="600"
         fontFamily="monospace"
         pointerEvents="none"
+        letterSpacing="0.5"
       >
         {def.id}
       </text>
 
-      {/* Pin labels inside chip */}
+      {/* Pin labels inside chip - small, quiet */}
       {Array.from({ length: half }, (_, i) => {
         const px = colToX(ic.startCol + i);
         const topPin = def.pins.find((p) => p.number === def.pinCount - i);
@@ -131,9 +150,9 @@ export function Chip({
           <g key={`lbl-${i}`}>
             <text
               x={px}
-              y={y + 8}
+              y={y + 9}
               textAnchor="middle"
-              fill="#94a3b8"
+              fill="#475569"
               fontSize={6}
               fontFamily="monospace"
             >
@@ -146,7 +165,7 @@ export function Chip({
               x={px}
               y={y + height - 3}
               textAnchor="middle"
-              fill="#94a3b8"
+              fill="#475569"
               fontSize={6}
               fontFamily="monospace"
             >
@@ -160,7 +179,7 @@ export function Chip({
       })}
 
 
-      {/* Info / datasheet button */}
+      {/* Info / datasheet button - small physical button */}
       {onViewDatasheet && (
         <g
           data-testid={`info-ic-${ic.id}`}
@@ -171,11 +190,11 @@ export function Chip({
             onViewDatasheet(ic.id, def.id);
           }}
         >
-          <circle cx={x + width - 18} cy={y + 8} r={4} fill="#334155" />
-          <circle cx={x + width - 18} cy={y + 8} r={2} fill="#94a3b8" />
+          <circle cx={x + width - 16} cy={y + 8} r={4} fill="#0f172a" stroke="#475569" strokeWidth={1} />
+          <circle cx={x + width - 16} cy={y + 8} r={1.5} fill="#94a3b8" />
         </g>
       )}
-      {/* Delete button */}
+      {/* Delete button - small physical button */}
       <g
         data-testid={`delete-ic-${ic.id}`}
         className="cursor-pointer"
@@ -185,9 +204,9 @@ export function Chip({
           onDelete(ic.id);
         }}
       >
-        <circle cx={x + width - 8} cy={y + 8} r={4} fill="#334155" />
+        <circle cx={x + width - 7} cy={y + 8} r={4} fill="#0f172a" stroke="#475569" strokeWidth={1} />
         <path
-          d={`M ${x + width - 10} ${y + 6} L ${x + width - 6} ${y + 10} M ${x + width - 6} ${y + 6} L ${x + width - 10} ${y + 10}`}
+          d={`M ${x + width - 9} ${y + 6} L ${x + width - 5} ${y + 10} M ${x + width - 5} ${y + 6} L ${x + width - 9} ${y + 10}`}
           stroke="#94a3b8"
           strokeWidth="1.5"
           strokeLinecap="round"

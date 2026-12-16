@@ -39,6 +39,34 @@ function evalQuadGate(
   };
 }
 
+// 7410 Triple 3-Input NAND pinout:
+// 1 1A, 2 1B, 3 1C, 4 1Y, 5 2A, 6 2B, 7 GND,
+// 8 2C, 9 2Y, 10 3A, 11 3B, 12 3C, 13 3Y, 14 VCC
+const TRIPLE_NAND_7410_PINS: PinDef[] = [
+  { number: 1, name: '1A', type: 'input' },
+  { number: 2, name: '1B', type: 'input' },
+  { number: 3, name: '1C', type: 'input' },
+  { number: 4, name: '1Y', type: 'output' },
+  { number: 5, name: '2A', type: 'input' },
+  { number: 6, name: '2B', type: 'input' },
+  { number: 7, name: 'GND', type: 'power' },
+  { number: 8, name: '2C', type: 'input' },
+  { number: 9, name: '2Y', type: 'output' },
+  { number: 10, name: '3A', type: 'input' },
+  { number: 11, name: '3B', type: 'input' },
+  { number: 12, name: '3C', type: 'input' },
+  { number: 13, name: '3Y', type: 'output' },
+  { number: 14, name: 'VCC', type: 'power' },
+];
+
+function evalTripleNand7410(inputs: Record<number, BitLevel>): Record<number, BitLevel> {
+  return {
+    4: bit(!(isHigh(inputs[1]) && isHigh(inputs[2]) && isHigh(inputs[3]))),
+    9: bit(!(isHigh(inputs[5]) && isHigh(inputs[6]) && isHigh(inputs[8]))),
+    13: bit(!(isHigh(inputs[10]) && isHigh(inputs[11]) && isHigh(inputs[12]))),
+  };
+}
+
 // 7402 Quad 2-input NOR pinout: outputs on 1, 4, 10, 13; inputs on 2,3 / 5,6 / 8,9 / 11,12
 const NOR_7402_PINS: PinDef[] = [
   { number: 1, name: '1Y', type: 'output' },
@@ -399,6 +427,15 @@ export const IC_DEFINITIONS: Record<string, ICDefinition> = {
     gndPin: 7,
     pins: QUAD_GATE_PINS,
     evaluate: (inputs) => evalQuadGate(inputs, (a, b) => !(a && b)),
+  },
+  '7410': {
+    id: '7410',
+    name: 'Triple 3-Input NAND',
+    pinCount: 14,
+    vccPin: 14,
+    gndPin: 7,
+    pins: TRIPLE_NAND_7410_PINS,
+    evaluate: evalTripleNand7410,
   },
   '7402': {
     id: '7402',

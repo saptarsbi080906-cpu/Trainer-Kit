@@ -16,11 +16,15 @@ export function IcLibraryPanel({
 }: IcLibraryPanelProps) {
 
   return (
-    <aside className="w-full lg:w-72 shrink-0 flex flex-col gap-3">
-      {/* IC Library */}
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+    <aside className="w-full lg:w-72 shrink-0 flex flex-col min-h-0 lg:h-full">
+      {/* IC Library header (fixed height) */}
+      <section className="flex-shrink-0 rounded-xl border border-slate-800 bg-slate-900/80 p-3 backdrop-blur-sm">
         <h2 className="panel-heading mb-1">IC library</h2>
         <p className="text-xs text-slate-500 mb-3">Drag an IC onto the board</p>
+      </section>
+
+      {/* IC list: scrollable internally, fixed header/footer stay in place */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3">
         <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
           {IC_LIST.map((ic) => (
             <div
@@ -38,11 +42,11 @@ export function IcLibraryPanel({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0" />
-                  <span className="font-mono text-xs font-semibold text-slate-200">
+                  <span className="font-mono text-xs font-semibold text-slate-200 tracking-tight">
                     {ic.id}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                <p className="text-[11px] text-slate-400 truncate mt-0.5 leading-tight">
                   {ic.name}
                 </p>
               </div>
@@ -54,7 +58,7 @@ export function IcLibraryPanel({
                   e.stopPropagation();
                   onViewIcInfo(ic.id);
                 }}
-                className="btn-delete text-slate-500 hover:text-accent"
+                className="btn-delete text-slate-500 hover:text-slate-200"
                 title="View info"
                 aria-label={`View info for ${ic.id}`}
               >
@@ -75,12 +79,12 @@ export function IcLibraryPanel({
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Diagnostics / Warnings */}
+      {/* Diagnostics / Warnings (fixed height) */}
       <section
         data-testid="warnings-panel"
-        className="rounded-xl border border-slate-800 bg-slate-900 p-3 flex-1 min-h-32"
+        className="flex-shrink-0 rounded-xl border border-slate-800 bg-slate-900 p-3"
       >
         <div className="flex items-center justify-between mb-2">
           <h2 className="panel-heading">Diagnostics</h2>

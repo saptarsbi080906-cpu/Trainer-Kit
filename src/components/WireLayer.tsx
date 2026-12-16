@@ -106,13 +106,14 @@ export function WireLayer({
               </title>
             </path>
 
-            {/* The wire itself */}
+            {/* The wire itself - insulated jumper */}
             <path
               d={d}
               fill="none"
               stroke={isContention ? '#dc2626' : w.color}
-              strokeWidth={selected || hovered ? 4 : 3}
+              strokeWidth={selected || hovered ? 3.5 : 2.5}
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
 
             {/* Selection halo */}
@@ -121,15 +122,15 @@ export function WireLayer({
                 d={d}
                 fill="none"
                 stroke="#06b6d4"
-                strokeOpacity={0.25}
-                strokeWidth={7}
+                strokeOpacity={0.2}
+                strokeWidth={5}
                 strokeLinecap="round"
               />
             )}
 
-            {/* End plugs */}
-            <circle cx={a.x} cy={a.y} r={3} fill={w.color} stroke="#0f172a" strokeWidth={0.8} />
-            <circle cx={b.x} cy={b.y} r={3} fill={w.color} stroke="#0f172a" strokeWidth={0.8} />
+            {/* End plugs - wire termination */}
+            <circle cx={a.x} cy={a.y} r={2.5} fill={w.color} stroke="#0f172a" strokeWidth={0.8} />
+            <circle cx={b.x} cy={b.y} r={2.5} fill={w.color} stroke="#0f172a" strokeWidth={0.8} />
 
             {/* Bend handle: sits exactly on the wire, drawn last so it is on top */}
             {(selected || hovered) && (
@@ -171,16 +172,17 @@ export function WireLayer({
         );
       })}
 
-      {/* Live preview while wiring */}
+      {/* Live preview while wiring - dashed insulated jumper */}
       {startPos && pointerPos && (
         <path
           d={wireGeometry(startPos, pointerPos, undefined).d}
           fill="none"
           stroke={activeWireColor}
-          strokeWidth={2.5}
-          strokeDasharray="5 4"
+          strokeWidth={2}
+          strokeDasharray="6 4"
           strokeLinecap="round"
           pointerEvents="none"
+          opacity={0.8}
         />
       )}
     </g>
