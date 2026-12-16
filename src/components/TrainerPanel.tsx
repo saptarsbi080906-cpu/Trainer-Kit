@@ -30,14 +30,6 @@ function levelFill(level: LogicLevel): string {
   return '#0f172a';
 }
 
-function switchFill(isHigh: boolean): string {
-  return isHigh ? '#064e3b' : '#0f172a';
-}
-
-function switchStroke(isHigh: boolean): string {
-  return isHigh ? '#06b6d4' : '#475569';
-}
-
 export function TrainerPanel({
   powerOn,
   switches,

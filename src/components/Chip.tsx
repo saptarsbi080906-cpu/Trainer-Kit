@@ -14,8 +14,6 @@ interface ChipProps {
 
 export function Chip({
   ic,
-  powerOn,
-  powered,
   onPointerDownDrag,
   onDelete,
   onViewDatasheet,
@@ -29,10 +27,6 @@ export function Chip({
   const x = xStart - 9;
   const y = ROW_Y.e + 4;
   const height = ROW_Y.f - ROW_Y.e - 8;
-
-  const strokeColor = !powerOn ? '#475569' : powered ? '#10b981' : '#f59e0b';
-  const bodyFill = '#020617';
-  const pinFill = '#94a3b8';
 
   const handleContextMenu = (e: React.PointerEvent<SVGGElement>) => {
     e.preventDefault();
